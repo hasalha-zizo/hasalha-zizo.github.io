@@ -348,7 +348,10 @@
     pokeT = now; pokes++;
     knock(z, p);
     const voice = (z === 'head' || z === 'shoulder') ? 'head' : (z === 'belly' ? 'belly' : 'poke');
-    if (pokes >= 5) { mood = 'dizzy'; wobble('dizzy'); say('dizzy', ch); pokes = 0; }
+    if (pokes >= 5) {
+      mood = 'dizzy'; wobble('dizzy'); say('dizzy', ch); pokes = 0;
+      setTimeout(() => { if (mood === 'dizzy') mood = 'idle'; }, 3000);
+    }
     else if (pokes >= 3) { mood = 'annoyed'; wobble('annoyed'); showPose('hit', 700); say('annoyed', ch); }
     else { mood = 'idle'; showPose('hit', 520); say(voice, ch); }
   }
