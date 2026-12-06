@@ -494,8 +494,7 @@
     stepMotion(dt);
     if (MESH.on && MESH.api) {
       if (MESH.until && now > MESH.until) { MESH.target = 0; MESH.until = 0; }
-      MESH.alpha += (MESH.target - MESH.alpha) * Math.min(1, dt * (MESH.target ? 30 : 9));
-      if (MESH.alpha < 0.01 && !MESH.target) MESH.alpha = 0;
+      MESH.alpha = MESH.target;                    // hard cut both ways: one layer on screen
       MESH.api.step(dt);
       MESH.api.draw(MESH.alpha);
     }

@@ -115,10 +115,15 @@ window.TomMesh = (function () {
 
     function setImage(key, url) {
       const token = ++pending[key];
-      if (!url) { imgs[key] = null; return; }
+      if (!url) {
+        imgs[key] = null;
+        if (tex[key]) { gl.deleteTexture(tex[key]); tex[key] = null; }
+        return;
+      }
       const im = new Image();
       im.decoding = 'async';
       im.onload = () => { if (pending[key] === token) { imgs[key] = im; upload(key, im); } };
+      im.onerror = im.onerror || null;
       im.onerror = () => { if (pending[key] === token && key === 'pose' && api.onposefail) api.onposefail(url); };
       im.src = url;
     }
@@ -195,6 +200,7 @@ window.TomMesh = (function () {
 
     function layer(key, alpha) {
       if (!tex[key] || alpha <= 0.001) return;
+      gl.disable(gl.SCISSOR_TEST);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex[key]);
       gl.uniform1i(uTex, 0);
@@ -218,8 +224,9 @@ window.TomMesh = (function () {
       gl.enableVertexAttribArray(aUV);
       gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx);
-      layer('base', 1);
-      layer('pose', poseAlpha || 0);
+      /* exactly one layer on screen: never the neutral under a pose */
+      if (poseAlpha >= 0.5 && tex.pose) layer('pose', 1);
+      else layer('base', 1);
     }
 
     /* displacement of a point, in body-heights, for tests */
