@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>القرار</title>
-<meta name="theme-color" content="#07090c">
-<meta name="description" content="القرار — قصة تفاعلية في مستشفى بالليل. سبع قرارات، ثلاث نهايات.">
+<title>القرار — اتكلم</title>
+<meta name="theme-color" content="#0a0a0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="القرار">
+<meta name="apple-mobile-web-app-title" content="اتكلم">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,72 +16,66 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="stage">
-  <canvas id="gl"></canvas>
-  <div class="bars" aria-hidden="true"><i class="top"></i><i class="bottom"></i></div>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
+<div id="app">
 
-  <div id="portrait" class="portrait" hidden><img id="portraitImg" alt=""></div>
-
-  <div id="subs" class="subs" aria-live="polite">
-    <div id="speaker" class="speaker"></div>
-    <div id="subtext" class="subtext"></div>
-  </div>
-
-  <div id="hint" class="hint"></div>
-
-  <button id="actBtn" class="act-btn" hidden>تحدث</button>
-
-  <div id="stick" class="stick" aria-hidden="true"><i id="stickKnob" class="stick-knob"></i></div>
-
-  <div id="hud" class="hud">
-    <button id="btnSound" class="hud-btn" aria-label="الصوت">🔊</button>
-    <button id="btnSkip" class="hud-btn" aria-label="تخطي">تخطي ›</button>
-  </div>
-
-  <div id="choice" class="choice" hidden>
-    <div class="choice-inner">
-      <div id="choiceQ" class="choice-q"></div>
-      <div id="choiceOpts" class="choice-opts"></div>
+  <section id="select" class="screen select-screen">
+    <div class="head">
+      <div class="kicker">القرار</div>
+      <h1>اختار مين تحكي معاه</h1>
     </div>
-  </div>
+    <div id="cards" class="cards"></div>
+    <div class="foot">دوس على أي حد، وبعدين دوس عليه في الأوضة</div>
+  </section>
 
-  <div id="title" class="screen title-screen">
-    <div class="title-block">
-      <div class="kicker">قصة تفاعلية</div>
-      <h1 class="game-title">القرار</h1>
-      <p class="tagline">سبع قرارات. ليلة واحدة. ثلاث نهايات.</p>
-      <div class="btns">
-        <button id="btnStart" class="btn primary">ابدأ</button>
-        <button id="btnContinue" class="btn ghost" hidden>كمّل من حيث وقفت</button>
+  <section id="stage" class="screen stage-screen" hidden>
+    <div class="room" aria-hidden="true">
+      <div class="room-wall"></div>
+      <div class="room-window"></div>
+      <div class="room-lamp"></div>
+      <div class="room-floor"></div>
+      <div class="room-rug"></div>
+      <div class="room-shelf"></div>
+      <div class="room-bed"></div>
+    </div>
+
+    <div class="stage-top">
+      <button id="btnBack" class="chip">‹ رجوع</button>
+      <div id="whoName" class="who-name"></div>
+      <button id="btnMute" class="chip">🔊</button>
+    </div>
+
+    <div id="charWrap" class="char-wrap">
+      <div id="charBody" class="char-body">
+        <i id="charShadow" class="char-shadow"></i>
+        <img id="charImg" class="char-img" alt="">
+        <i class="lid lid-l" id="lidL"></i>
+        <i class="lid lid-r" id="lidR"></i>
       </div>
-      <div class="foot">مستشفى حكومي — ٢:٣٠ صباحًا</div>
+      <div id="bubble" class="bubble" hidden></div>
+      <div id="food" class="food" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 10v11M17 3c-2 2-2 5 0 7v11"/></svg></div>
     </div>
-  </div>
 
-  <div id="ending" class="screen ending-screen" hidden>
-    <div class="ending-card">
-      <div id="endKicker" class="kicker">النهاية</div>
-      <h2 id="endTitle" class="end-title"></h2>
-      <div id="endBody" class="end-body"></div>
-      <div id="endStats" class="end-stats"></div>
-      <div class="btns">
-        <button id="btnRestart" class="btn primary">من الأول</button>
-        <button id="btnMenu" class="btn ghost">الرئيسية</button>
+    <div id="zones" class="zones">
+      <div class="zone z-head" data-zone="head"></div>
+      <div class="zone z-belly" data-zone="belly"></div>
+      <div class="zone z-feet" data-zone="feet"></div>
+    </div>
+
+    <div class="stage-bottom">
+      <div class="acts">
+        <button id="btnFood" class="round-btn" aria-label="أكل"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 10v11M17 3c-2 2-2 5 0 7v11"/></svg></button>
+        <button id="btnMic" class="mic">
+          <span class="mic-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span class="mic-lbl">دوس واتكلم</span>
+        </button>
+        <button id="btnReplay" class="round-btn" aria-label="سمّعني" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-5h5"/></svg></button>
       </div>
+      <div id="switcher" class="switcher"></div>
     </div>
-  </div>
+  </section>
 
-  <div id="loading" class="loading"><div class="spinner"></div><span>بيتحمّل…</span></div>
-
-  <button id="btnTap" class="tap-catch" aria-label="كمّل"></button>
+  <div id="toast" class="toast" hidden></div>
 </div>
-
-<script src="js/three.min.js"></script>
-<script src="js/story.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/world.js"></script>
-<script src="js/roam.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
