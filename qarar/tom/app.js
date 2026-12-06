@@ -313,7 +313,8 @@
     if (!MESH.on || !MESH.api || !cur) return;
     const url = BODY + cur + '-' + name + '.webp';
     if (MESH.pose !== name) { MESH.pose = name; MESH.api.setImage('pose', url); }
-    MESH.target = 1; MESH.until = performance.now() + (ms || 900);
+    MESH.target = 1; MESH.alpha = 1;                 // hard cut in, fade back out
+    MESH.until = performance.now() + (ms || 900);
   }
   function stopPose() { MESH.target = 0; MESH.until = 0; }
 
