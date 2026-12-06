@@ -1,4 +1,4 @@
-const CACHE = 'qarar-v2';
+const CACHE = 'qarar-v3';
 const ASSETS = [
   './', 'index.html', 'style.css',
   'js/three.min.js', 'js/story.js', 'js/audio.js', 'js/world.js', 'js/game.js',

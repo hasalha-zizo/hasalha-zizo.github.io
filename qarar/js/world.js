@@ -472,7 +472,8 @@ window.WORLD = (function () {
     if (!keys || !keys.length) return;
     keys = keys.map(k => {
       const l = new T.Vector3().fromArray(k.l), p = new T.Vector3().fromArray(k.p);
-      const d = p.distanceTo(l), minD = k.min || 3.1;
+      const portrait = (camera && camera.aspect < 0.85);
+      const d = p.distanceTo(l), minD = k.min || (portrait ? 4.5 : 3.2);
       if (d < minD) p.copy(l).add(p.clone().sub(l).normalize().multiplyScalar(minD));
       return { p: p.toArray(), l: k.l };
     });
