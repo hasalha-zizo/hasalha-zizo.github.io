@@ -24,7 +24,7 @@
       <h1>اختار مين تحكي معاه</h1>
     </div>
     <div id="cards" class="cards"></div>
-    <div class="foot">دوس على أي حد، وبعدين دوس عليه في الأوضة · v14</div>
+    <div class="foot">دوس على أي حد، وبعدين دوس عليه في الأوضة · v15</div>
   </section>
 
   <section id="stage" class="screen stage-screen" hidden>
@@ -47,9 +47,11 @@
     <div id="charWrap" class="char-wrap">
       <div id="charBody" class="char-body">
         <i id="charShadow" class="char-shadow"></i>
-        <img id="charImg" class="char-img" alt="">
-        <i class="lid lid-l" id="lidL"></i>
-        <i class="lid lid-r" id="lidR"></i>
+        <div id="sprite" class="sprite">
+          <img id="charImg" class="char-img breath" alt="">
+          <i class="lid lid-l" id="lidL"></i>
+          <i class="lid lid-r" id="lidR"></i>
+        </div>
       </div>
       <div id="bubble" class="bubble" hidden></div>
       <div id="food" class="food" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 10v11M17 3c-2 2-2 5 0 7v11"/></svg></div>
@@ -62,11 +64,12 @@
     </div>
 
     <div class="stage-bottom">
+      <div id="listen" class="listen">المايك مقفول</div>
       <div class="acts">
         <button id="btnFood" class="round-btn" aria-label="أكل"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v7a3 3 0 0 0 6 0V3M9 10v11M17 3c-2 2-2 5 0 7v11"/></svg></button>
         <button id="btnMic" class="mic">
           <span class="mic-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-          <span class="mic-lbl">دوس واتكلم</span>
+          <span class="mic-lbl">شغّل السماع</span>
         </button>
         <button id="btnReplay" class="round-btn" aria-label="سمّعني" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-5h5"/></svg></button>
       </div>

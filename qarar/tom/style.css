@@ -71,8 +71,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 .char-body{position:absolute;left:0;right:0;bottom:128px;height:min(66vh,560px);
   max-height:calc(100% - 150px);display:flex;align-items:flex-end;justify-content:center;
   transform-origin:50% 96%;will-change:transform}
+.sprite{position:relative;height:100%;flex:0 0 auto}
 .char-img{height:100%;width:auto;max-width:100%;display:block;pointer-events:none;-webkit-user-drag:none;
-  filter:drop-shadow(0 8px 14px rgba(0,0,0,.38))}
+  transform-origin:50% 100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.38))}
+.char-img.breath{animation:breath 4.2s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+.listen{font-size:12px;color:#9fb0bd;padding:3px 10px;border-radius:999px;
+  border:1px solid rgba(160,185,205,.16);background:rgba(10,14,19,.7)}
+.listen.on{color:#bfe8c9;border-color:rgba(120,220,150,.35)}
+.listen.hot{color:#ffd0d0;border-color:rgba(255,120,120,.55);animation:pulse 1s ease-in-out infinite}
 .char-shadow{position:absolute;bottom:-4px;height:16px;border-radius:50%;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,.25) 58%,transparent 78%)}
 .lid{position:absolute;pointer-events:none;border-radius:40%;background:#241512;opacity:0;
