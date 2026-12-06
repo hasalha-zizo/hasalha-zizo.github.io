@@ -37,8 +37,7 @@
     ['zizo', 'hussein', 'askary', 'bowla'].forEach(id => {
       const img = new Image();
       img.onload = () => {
-        portraits[id] = img;
-        try { const t = new THREE.Texture(img); t.needsUpdate = true; t.encoding = THREE.sRGBEncoding; W.setFace(id, t); } catch (e) {}
+        portraits[id] = img; // dialogue art only; the in-world body stays a stylized rig
       };
       img.src = 'assets/characters/' + id + '.png';
     });
