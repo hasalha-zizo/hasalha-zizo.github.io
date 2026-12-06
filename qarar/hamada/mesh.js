@@ -113,17 +113,37 @@ window.TomMesh = (function () {
       if (key === 'base') { ready = true; if (api.onready) api.onready(); }
     }
 
+    /* a small texture cache: the five poses stay decoded, so a reaction is
+       instant instead of waiting for a decode on first use */
+    const tcache = new Map(), torder = [];
+    function remember(url, t) {
+      tcache.set(url, t); torder.push(url);
+      while (torder.length > 4) {
+        const old = torder.shift();
+        const dead = tcache.get(old);
+        if (!dead) continue;
+        tcache.delete(old);
+        for (const k in tex) if (tex[k] === dead) tex[k] = null;
+        gl.deleteTexture(dead);
+      }
+    }
+
     function setImage(key, url) {
       const token = ++pending[key];
-      if (!url) {
-        imgs[key] = null;
-        if (tex[key]) { gl.deleteTexture(tex[key]); tex[key] = null; }
+      if (!url) { imgs[key] = null; tex[key] = null; return; }
+      if (tcache.has(url)) {
+        tex[key] = tcache.get(url);
+        if (key === 'base' && !ready) { ready = true; if (api.onready) api.onready(); }
         return;
       }
       const im = new Image();
       im.decoding = 'async';
-      im.onload = () => { if (pending[key] === token) { imgs[key] = im; upload(key, im); } };
-      im.onerror = im.onerror || null;
+      im.onload = () => {
+        if (pending[key] !== token) return;
+        imgs[key] = im;
+        upload(key, im);
+        if (tex[key]) remember(url, tex[key]);
+      };
       im.onerror = () => { if (pending[key] === token && key === 'pose' && api.onposefail) api.onposefail(url); };
       im.src = url;
     }
