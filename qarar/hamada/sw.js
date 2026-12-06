@@ -1,4 +1,4 @@
-const CACHE = 'hamada-v1e';
+const CACHE = 'hamada-v1f';
 const ASSETS = [
   './',
   'index.html',

@@ -202,7 +202,7 @@
     const headTop = I.top - S.top;
     let top, down = false;
     if (headTop - bh - 14 >= M2) top = headTop - bh - 14;
-    else { down = true; top = Math.min(headTop + Math.min(I.height * 0.2, 96), S.height - bh - M2 - 6); }
+    else { down = true; top = Math.min(headTop + Math.min(I.height * 0.22, 130), S.height - bh - M2 - 6); }
     b.style.left = left + 'px'; b.style.top = Math.max(M2, top) + 'px';
     b.classList.toggle('down', down); b.classList.toggle('up', !down);
     b.style.setProperty('--tailx', Math.max(16, Math.min(bw - 16, cx - left)) + 'px');
