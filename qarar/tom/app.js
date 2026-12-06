@@ -127,6 +127,13 @@
       w.appendChild(b);
     });
   }
+  function errLine(t) {
+    let e = document.getElementById('errline');
+    if (!e) { e = document.createElement('div'); e.id = 'errline'; e.className = 'errline'; document.getElementById('stage').appendChild(e); }
+    e.textContent = t;
+  }
+  window.addEventListener('error', ev => { try { errLine('err: ' + (ev.message || (ev.target && ev.target.src) || '?')); } catch (x) {} }, true);
+
   function layoutZones() {
     if (!cur) return;
     const body = $('charBody'), img = $('charImg'), st = $('stage');
@@ -152,7 +159,7 @@
     $('select').hidden = true; $('stage').hidden = false;
     $('whoName').textContent = CHARS[id].name;
     const img = $('charImg');
-    img.onerror = () => { if (img.src.indexOf('/characters/') < 0) img.src = CHARS[id].portrait; };
+    img.onerror = () => { errLine('img fail: ' + CHARS[id].body); if (img.src.indexOf('/characters/') < 0) img.src = CHARS[id].portrait; };
     img.onload = () => { layoutZones(); };
     img.src = CHARS[id].body;
     $('charBody').className = 'char-body breath';
