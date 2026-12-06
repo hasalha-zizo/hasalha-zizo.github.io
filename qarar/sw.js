@@ -1,4 +1,4 @@
-const CACHE = 'qarar-v14';
+const CACHE = 'qarar-v15';
 const ASSETS = [
   './',
   'index.html',
@@ -68,13 +68,9 @@ const ASSETS = [
   'audio/vo/vo_t2_0.m4a',
   'audio/vo/vo_t3_0.m4a',
   'assets/characters/zizo.png',
-  'assets/faces/zizo.png',
   'assets/characters/hussein.png',
-  'assets/faces/hussein.png',
   'assets/characters/askary.png',
-  'assets/faces/askary.png',
-  'assets/characters/bowla.png',
-  'assets/faces/bowla.png'
+  'assets/characters/bowla.png'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

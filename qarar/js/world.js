@@ -144,44 +144,23 @@ window.WORLD = (function () {
 
   /* ---------- characters ---------- */
   const LOOK = {
-    zizo:    { skin: '#b06e4c', tee: '#6a2130', pants: '#15181c', shoes: '#101317', hair: '#1b1410',
-               h: 1.02, build: 1.0,  style: 'hoodie', fa: 0.895 },
-    hussein: { skin: '#b87f5c', tee: '#e6e7e6', pants: '#181d24', shoes: '#14171c', hair: '#171310',
-               h: 1.0,  build: 1.02, style: 'tee',    fa: 1.01 },
-    askary:  { skin: '#8f5740', tee: '#565a5c', pants: '#13171b', shoes: '#0e1114', hair: '#1d1a17',
-               h: 0.99, build: 1.06, style: 'tee',    fa: 0.90, watch: 1, shortHair: 1 },
-    bowla:   { skin: '#7d4d37', tee: '#b7bbbc', pants: '#1c1d1f', shoes: '#242320', hair: '#1a1512',
-               h: 0.95, build: 1.0,  style: 'tee',    fa: 0.965, watch: 1 }
+    zizo:    { skin: '#b87c58', tee: '#6a2130', pants: '#1a1d23', shoes: '#0f1216', hair: '#1b1410',
+               h: 1.02, build: 1.0,  style: 'hoodie' },
+    hussein: { skin: '#bd8259', tee: '#e7e8e7', pants: '#1b2027', shoes: '#14171c', hair: '#171310',
+               h: 1.0,  build: 1.02, style: 'tee' },
+    askary:  { skin: '#9d6749', tee: '#5c6063', pants: '#15181d', shoes: '#0e1114', hair: '#1d1a17',
+               h: 0.99, build: 1.05, style: 'tee', watch: 1, shortHair: 1 },
+    bowla:   { skin: '#8f5d42', tee: '#bcc0c1', pants: '#1e1f22', shoes: '#242320', hair: '#1a1512',
+               h: 0.95, build: 1.0,  style: 'tee', watch: 1 }
   };
 
-  const faceTex = {};
-  function faceTexture(id) {
-    if (faceTex[id]) return faceTex[id];
-    const t = new T.TextureLoader().load('assets/faces/' + id + '.png');
-    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    faceTex[id] = t;
-    return t;
-  }
   function cyl(rTop, rBot, h, mat, seg) {
     return new T.Mesh(new T.CylinderGeometry(rTop, rBot, h, seg || 8, 1), mat);
   }
-  function sph(r, mat, sx, sy, sz) {
-    const m = new T.Mesh(new T.SphereGeometry(r, 12, 10), mat);
+  function sph(r, mat, sx, sy, sz, seg) {
+    const m = new T.Mesh(new T.SphereGeometry(r, seg || 12, seg ? Math.round(seg * 0.75) : 9), mat);
     m.scale.set(sx || 1, sy || 1, sz || 1);
     return m;
-  }
-  function faceCap(w, h, rad, mat) {
-    const g = new T.PlaneGeometry(w, h, 10, 12);
-    const pos = g.attributes.position, lim = rad * 0.985;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i), y = pos.getY(i);
-      const d = Math.sqrt(x * x + y * y);
-      if (d > lim) { x *= lim / d; y *= lim / d; }
-      pos.setXY(i, x, y);
-      pos.setZ(i, Math.sqrt(Math.max(0.0001, rad * rad - x * x - y * y)));
-    }
-    g.computeVertexNormals();
-    return new T.Mesh(g, mat);
   }
   function lathe(profile, mat, seg) {
     const pts = profile.map(p => new T.Vector2(p[0], p[1]));
@@ -194,122 +173,123 @@ window.WORLD = (function () {
     const B = L.build;
     const skin = lam(L.skin), teeM = lam(L.tee), pantsM = lam(L.pants),
           shoeM = lam(L.shoes), hairM = lam(L.hair);
-    const darkM = lam(0x121517), metal = lam(0x9aa3a8);
+    const darkM = lam(0x0e1114), metal = lam(0x9aa3a8);
+    const lipM = lam(0x7b4239), browM = hairM;
 
-    /* pelvis */
-    const hips = new T.Group(); hips.position.y = 0.92; g.add(hips);
-    const pelvis = lathe([[0.0, 0.0], [0.090, 0.0], [0.096, 0.05], [0.090, 0.10], [0.078, 0.13]], pantsM, 12);
-    pelvis.scale.set(B, 1, 0.76); pelvis.position.y = -0.085; hips.add(pelvis);
+    /* hips */
+    const hips = new T.Group(); hips.position.y = 0.88; g.add(hips);
+    const pelvis = lathe([[0.0, 0.0], [0.090, 0.0], [0.098, 0.05], [0.092, 0.10], [0.080, 0.13]], pantsM, 12);
+    pelvis.scale.set(B, 1, 0.76); pelvis.position.y = -0.070; hips.add(pelvis);
 
-    /* torso: waist -> chest -> shoulders */
-    const torso = new T.Group(); torso.position.y = 0.06; hips.add(torso);
+    /* torso: hip -> chest -> shoulder, 0.585 tall */
+    const torso = new T.Group(); torso.position.y = 0.02; hips.add(torso);
     const body = lathe([
-      [0.104, -0.11], [0.112, -0.05], [0.108, 0.00], [0.112, 0.09], [0.124, 0.19],
-      [0.136, 0.29], [0.143, 0.37], [0.146, 0.43], [0.133, 0.48], [0.111, 0.515], [0.086, 0.53]
+      [0.114, -0.10], [0.116, 0.02], [0.114, 0.12], [0.126, 0.24], [0.138, 0.34],
+      [0.146, 0.44], [0.148, 0.52], [0.138, 0.565], [0.108, 0.60], [0.080, 0.615]
     ], teeM, 16);
-    body.scale.set(B, 1, 0.68); torso.add(body);
-    const shL = sph(0.045, teeM, 1, 0.85, 0.82); shL.position.set(-0.132 * B, 0.462, 0); torso.add(shL);
-    const shR = sph(0.045, teeM, 1, 0.85, 0.82); shR.position.set(0.132 * B, 0.462, 0); torso.add(shR);
+    body.scale.set(B, 1, 0.66); torso.add(body);
+    const shL = sph(0.056, teeM, 1, 0.9, 0.86); shL.position.set(-0.152 * B, 0.552, 0); torso.add(shL);
+    const shR = sph(0.056, teeM, 1, 0.9, 0.86); shR.position.set(0.152 * B, 0.552, 0); torso.add(shR);
 
     /* neck */
-    const neck = new T.Group(); neck.position.y = 0.535; torso.add(neck);
-    const nk = cyl(0.040, 0.050, 0.095, skin, 8); nk.position.y = 0.025; neck.add(nk);
+    const neck = new T.Group(); neck.position.y = 0.60; torso.add(neck);
+    const nk = cyl(0.046, 0.056, 0.11, skin, 10); nk.position.y = 0.045; neck.add(nk);
 
     /* head */
-    const R = 0.093;
-    const head = new T.Group(); head.position.y = 0.118; neck.add(head);
-    const skull = sph(R, skin, 0.92, 1.05, 0.96); head.add(skull);
-    const jaw = sph(R * 0.80, skin, 0.86, 0.66, 0.86); jaw.position.set(0, -R * 0.46, 0.004); head.add(jaw);
+    const R = 0.128;
+    const head = new T.Group(); head.position.y = 0.155; neck.add(head);
+    const skull = sph(R, skin, 0.90, 1.02, 0.94, 16); head.add(skull);
+    const jaw = sph(R * 0.82, skin, 0.84, 0.78, 0.86); jaw.position.set(0, -R * 0.46, 0.012); head.add(jaw);
     [-1, 1].forEach(s => {
-      const e = sph(0.021, skin, 0.55, 1.0, 0.8);
-      e.position.set(s * R * 0.95, -0.004, -0.014); head.add(e);
+      const e = sph(0.028, skin, 0.45, 1.0, 0.75); e.position.set(s * R * 0.90, -0.006, -0.012); head.add(e);
     });
-    /* face: cropped portrait, feathered onto the front of the head */
-    const ftx = faceTexture(id);
-    const faceMat = new T.MeshLambertMaterial({
-      map: ftx, transparent: true, opacity: 0.995, depthWrite: false,
-      emissive: 0xffffff, emissiveMap: ftx, emissiveIntensity: 0.22
+
+    /* modelled face: eyes, brows, nose, mouth */
+    const fz = R * 0.90;
+    [-1, 1].forEach(s => {
+      const white = sph(0.026, lam(0xcfc9bf), 1, 0.60, 0.5); white.position.set(s * 0.047, 0.018, fz * 0.88); head.add(white);
+      const iris = sph(0.0125, lam(0x241b14), 1, 1, 0.6); iris.position.set(s * 0.048, 0.016, fz * 1.00); head.add(iris);
+      const brow = box(0.062, 0.013, 0.016, browM, s * 0.050, 0.062, fz * 0.94);
+      brow.rotation.z = -s * 0.10; head.add(brow);
     });
-    const fh = 0.170, fw = fh * (L.fa || 0.9);
-    const face = faceCap(fw, fh, R * 1.12, faceMat);
-    face.position.set(0, R * 0.03, 0);
-    face.renderOrder = 3;
-    head.add(face);
-    /* hair */
+    const nose = box(0.023, 0.042, 0.026, skin, 0, -0.016, fz * 0.99); head.add(nose);
+    const noseTip = sph(0.014, skin, 1, 0.85, 0.9); noseTip.position.set(0, -0.036, fz * 1.03); head.add(noseTip);
+    const mouth = box(0.046, 0.009, 0.012, lipM, 0, -0.072, fz * 0.97); head.add(mouth);
+
+    /* hair: cap + fringe, hairline across the forehead */
     const hair = new T.Mesh(
-      new T.SphereGeometry(R * 1.02, 16, 12, 0, Math.PI * 2, 0, L.shortHair ? 1.06 : 1.34), hairM);
-    hair.scale.set(0.94, 1.06, 0.99); hair.position.y = 0.004; head.add(hair);
+      new T.SphereGeometry(R * 1.045, 16, 12, 0, Math.PI * 2, 0, L.shortHair ? 1.02 : 1.16), hairM);
+    hair.scale.set(0.92, 1.04, 0.96); hair.position.y = 0.004; head.add(hair);
+    const fringe = box(0.185, 0.055, 0.055, hairM, 0, 0.108, fz * 0.72);
+    fringe.rotation.x = 0.22; head.add(fringe);
     if (!L.shortHair) {
-      for (let i = 0; i < 9; i++) {
-        const a = (i / 9) * Math.PI * 2 + 0.3;
-        const c = sph(0.026, hairM, 1, 0.8, 1);
-        c.position.set(Math.cos(a) * R * 0.66, R * (0.86 - (i % 3) * 0.06), Math.sin(a) * R * 0.56 - 0.014);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.3;
+        const c = sph(0.030, hairM, 1, 0.78, 1);
+        c.position.set(Math.cos(a) * R * 0.60, R * (0.90 - (i % 3) * 0.05), Math.sin(a) * R * 0.52 - 0.012);
         head.add(c);
       }
     }
 
-    /* arms */
+    /* arms: shoulder -> elbow -> hand, hand ends mid-thigh */
     function arm(side) {
-      const upper = new T.Group(); upper.position.set(side * 0.152 * B, 0.472, 0); torso.add(upper);
-      const cap = sph(0.048, teeM, 1, 0.9, 0.88); cap.position.y = 0.005; upper.add(cap);
-      upper.rotation.z = -side * 0.055;
-      const ua = cyl(0.042, 0.036, 0.27, skin, 8); ua.position.y = -0.135; upper.add(ua);
+      const upper = new T.Group(); upper.position.set(side * 0.175 * B, 0.552, 0); torso.add(upper);
+      upper.rotation.z = -side * 0.05;
+      const cap = sph(0.050, teeM, 1, 0.9, 0.88); cap.position.y = -0.004; upper.add(cap);
+      const ua = cyl(0.050, 0.042, 0.34, skin, 10); ua.position.y = -0.17; upper.add(ua);
       const slv = L.style === 'hoodie'
-        ? cyl(0.047, 0.042, 0.235, teeM, 8)
-        : cyl(0.047, 0.044, 0.135, teeM, 8);
-      slv.position.y = L.style === 'hoodie' ? -0.115 : -0.065; upper.add(slv);
-      const elbow = new T.Group(); elbow.position.y = -0.27; upper.add(elbow);
-      const fa = cyl(0.036, 0.030, 0.25, skin, 8); fa.position.y = -0.125; elbow.add(fa);
-      const hand = box(0.050, 0.082, 0.034, skin, 0, -0.285, 0.004); elbow.add(hand);
+        ? cyl(0.049, 0.043, 0.30, teeM, 10)
+        : cyl(0.049, 0.045, 0.155, teeM, 10);
+      slv.position.y = L.style === 'hoodie' ? -0.15 : -0.077; upper.add(slv);
+      const elbow = new T.Group(); elbow.position.y = -0.34; upper.add(elbow);
+      const fa = cyl(0.043, 0.034, 0.30, skin, 10); fa.position.y = -0.15; elbow.add(fa);
+      const hand = box(0.058, 0.125, 0.042, skin, 0, -0.365, 0.004); elbow.add(hand);
       if (L.style === 'hoodie') {
-        const fs = cyl(0.038, 0.034, 0.235, teeM, 8); fs.position.y = -0.118; elbow.add(fs);
-        const cuff = cyl(0.036, 0.034, 0.055, teeM, 8); cuff.position.y = -0.248; elbow.add(cuff);
+        const fs = cyl(0.045, 0.038, 0.28, teeM, 10); fs.position.y = -0.14; elbow.add(fs);
+        const cuff = cyl(0.040, 0.038, 0.06, teeM, 10); cuff.position.y = -0.295; elbow.add(cuff);
       }
       if (L.watch && side === -1) {
-        const band = cyl(0.037, 0.037, 0.020, darkM, 10); band.position.y = -0.238; elbow.add(band);
-        const dial = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.010, 12), metal);
-        dial.position.set(-0.036, -0.238, 0); dial.rotation.z = Math.PI / 2; elbow.add(dial);
+        const band = cyl(0.040, 0.040, 0.022, darkM, 10); band.position.y = -0.285; elbow.add(band);
+        const dial = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.010, 12), metal);
+        dial.position.set(-0.039, -0.285, 0); dial.rotation.z = Math.PI / 2; elbow.add(dial);
       }
       return { upper, elbow };
     }
     const aL = arm(-1), aR = arm(1);
 
-    /* legs */
+    /* legs: hip -> knee -> foot */
     function leg(side) {
-      const thigh = new T.Group(); thigh.position.set(side * 0.096 * B, -0.04, -0.012); hips.add(thigh);
-      const t = cyl(0.066, 0.056, 0.42, pantsM, 8); t.position.y = -0.21; thigh.add(t);
+      const thigh = new T.Group(); thigh.position.set(side * 0.096 * B, -0.03, -0.022); hips.add(thigh);
+      const t = cyl(0.069, 0.056, 0.42, pantsM, 10); t.position.y = -0.21; thigh.add(t);
       const knee = new T.Group(); knee.position.y = -0.42; thigh.add(knee);
-      const s = cyl(0.053, 0.042, 0.40, pantsM, 8); s.position.y = -0.20; knee.add(s);
-      knee.add(box(0.104, 0.080, 0.235, shoeM, 0, -0.415, 0.036));
+      const s = cyl(0.056, 0.042, 0.40, pantsM, 10); s.position.y = -0.20; knee.add(s);
+      knee.add(box(0.108, 0.078, 0.245, shoeM, 0, -0.415, 0.038));
       return { thigh, knee };
     }
     const lL = leg(-1), lR = leg(1);
 
-    /* clothes details */
+    /* clothes */
     if (L.style === 'hoodie') {
-      // hood bunched behind the neck (worn down, as in the portrait)
-      const hood = sph(0.115, teeM, 1.34, 0.52, 0.85);
-      hood.position.set(0, 0.475, -0.088); torso.add(hood);
-      const collar = new T.Mesh(new T.TorusGeometry(0.082, 0.016, 8, 18), teeM);
-      collar.position.set(0, 0.523, -0.004); collar.rotation.x = Math.PI / 2 - 0.10; torso.add(collar);
-      // drawstrings
+      const hood = sph(0.125, teeM, 1.35, 0.55, 0.9);
+      hood.position.set(0, 0.535, -0.092); torso.add(hood);
+      const collar = new T.Mesh(new T.TorusGeometry(0.086, 0.018, 8, 18), teeM);
+      collar.position.set(0, 0.585, -0.004); collar.rotation.x = Math.PI / 2 - 0.10; torso.add(collar);
       [-1, 1].forEach(s => {
-        const c = cyl(0.0042, 0.0042, 0.17, lam(0xe8e2d6), 6);
-        c.position.set(s * 0.030, 0.415, 0.090); torso.add(c);
-        const tip = cyl(0.006, 0.006, 0.020, lam(0xd8d2c4), 6);
-        tip.position.set(s * 0.030, 0.325, 0.090); torso.add(tip);
+        const c = cyl(0.0045, 0.0045, 0.19, lam(0xe8e2d6), 6);
+        c.position.set(s * 0.032, 0.455, 0.086); torso.add(c);
+        const tip = cyl(0.0065, 0.0065, 0.022, lam(0xd8d2c4), 6);
+        tip.position.set(s * 0.032, 0.352, 0.086); torso.add(tip);
       });
-      // kangaroo pocket
-      const pk = box(0.155, 0.085, 0.018, lam('#5c1b26'), 0, 0.15, 0.084); torso.add(pk);
+      const pk = box(0.165, 0.09, 0.018, lam('#5c1b26'), 0, 0.16, 0.082); torso.add(pk);
     } else {
-      const collar = new T.Mesh(new T.TorusGeometry(0.062, 0.011, 6, 14), teeM);
-      collar.position.set(0, 0.522, 0.0); collar.rotation.x = Math.PI / 2; torso.add(collar);
+      const collar = new T.Mesh(new T.TorusGeometry(0.068, 0.012, 6, 14), teeM);
+      collar.position.set(0, 0.600, 0.0); collar.rotation.x = Math.PI / 2; torso.add(collar);
     }
 
     g.scale.setScalar(L.h);
     g.userData = { hips, torso, head, neck, armL: aL.upper, elbowL: aL.elbow, armR: aR.upper, elbowR: aR.elbow,
-      legL: lL.thigh, kneeL: lL.knee, legR: lR.thigh, kneeR: lR.knee, face, id,
-      phase: Math.random() * 6, baseY: 0.92 };
+      legL: lL.thigh, kneeL: lL.knee, legR: lR.thigh, kneeR: lR.knee, face: null, id,
+      phase: Math.random() * 6, baseY: 0.88 };
     g.visible = false;
     scene.add(g);
     return g;
