@@ -14,16 +14,22 @@
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 
+  const ageNow = () => {
+    const d = new Date();
+    let a = d.getFullYear() - 2007;
+    if (d.getMonth() < 6 || (d.getMonth() === 6 && d.getDate() < 16)) a--;
+    return a;
+  };
   const FACTS = [
     'انت زياد عماد، وأنا بناديك زيزو.',
-    'عيد ميلادك 16 يوليو، يعني انت 19 سنة.',
+    () => 'عيد ميلادك 16 يوليو، يعني انت ' + ageNow() + ' سنة.',
     'انت قاعد في إسكندرية.',
     'انت اللي سميتني حمادة. أنا كنت من غير اسم قبل كده.'
   ];
   const CAN = [
     'أنا مش بعرف أرد على أي سؤال. أنا اللي على الشاشة: بسمعك، وبكلّمك بصوتك، وبفتكر حاجات عنك.',
     'أعرف أتحرك لما تلمسني، وأعرف أسمعك وأعيد اللي قلته، وأعرف أفتكرك لما تفتحني تاني.',
-    'مش بعرف أفتح لك نت ولا أرد على حد. اللي بعمله كله هنا، من غير نت.'
+    'مش بعرف أفتح لك نت ولا أرد على حد. اللي بعمله كله هنا، وأول ما تفتحني مرة بشتغل من غير نت.'
   ];
   const JOKES = [
     'مرة قلت لنفسي أنا مبسوط. قالي انت متأكد؟ قلت له اسألني بكرة.',
@@ -37,7 +43,10 @@
     'أنا هنا لو احتجتني.',
     'لمسني لو عايز أشوفك بتعمل إيه.'
   ];
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const pick = a => {
+    const v = a[Math.floor(Math.random() * a.length)];
+    return typeof v === 'function' ? v() : v;
+  };
 
   /* ---------- mesh ---------- */
   const MESH = { api: null, meta: null, on: false, pose: null, alpha: 0, target: 0, until: 0 };
@@ -414,16 +423,16 @@
     store.last = Date.now();
     save();
     let line = when + ' يا زيزو.';
-    if (n === 1) line += ' دي أول مرة تفتحني.';
-    else if (n > 1 && n < 12) line += ' دي المرة رقم ' + (n + 1) + ' اللي تفتحني فيها.';
-    else if (n >= 12) line += ' بقيت تفتحني كتير. أنا مش زعلان.';
+    if (n === 0) line += ' دي أول مرة تفتحني.';
+    else if (n < 12) line += ' دي المرة رقم ' + (n + 1) + ' اللي تفتحني فيها.';
+    else line += ' بقيت تفتحني كتير. أنا مش زعلان.';
     setTimeout(() => speak(line), 900);
   }
   const CHIPS = [
     { t: 'قولي حاجة عني', fn: () => speak(pick(FACTS)) },
     { t: 'بتعرف تعمل إيه؟', fn: () => speak(pick(CAN)) },
     { t: 'هات نكتة', fn: () => { wobble('happy'); speak(pick(JOKES)); } },
-    { t: 'انت مين؟', fn: () => speak('أنا حمادة. أنا اللي بتكلم معاه على الشاشة دي، وبشتغل من غير نت.') }
+    { t: 'انت مين؟', fn: () => speak('أنا حمادة. أنا اللي بتكلم معاه على الشاشة دي، وبعد أول مرة بشتغل من غير نت.') }
   ];
   function buildChips() {
     const w = $('chips'); w.innerHTML = '';
