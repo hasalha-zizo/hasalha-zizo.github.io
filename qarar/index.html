@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>القرار</title>
+<meta name="theme-color" content="#07090c">
+<meta name="description" content="القرار — قصة تفاعلية في مستشفى بالليل. سبع قرارات، ثلاث نهايات.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="القرار">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <div class="bars" aria-hidden="true"><i class="top"></i><i class="bottom"></i></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div id="portrait" class="portrait" hidden><img id="portraitImg" alt=""></div>
+
+  <div id="subs" class="subs" aria-live="polite">
+    <div id="speaker" class="speaker"></div>
+    <div id="subtext" class="subtext"></div>
+  </div>
+
+  <div id="hud" class="hud">
+    <button id="btnSound" class="hud-btn" aria-label="الصوت">🔊</button>
+    <button id="btnSkip" class="hud-btn" aria-label="تخطي">تخطي ›</button>
+  </div>
+
+  <div id="choice" class="choice" hidden>
+    <div class="choice-inner">
+      <div id="choiceQ" class="choice-q"></div>
+      <div id="choiceOpts" class="choice-opts"></div>
+    </div>
+  </div>
+
+  <div id="title" class="screen title-screen">
+    <div class="title-block">
+      <div class="kicker">قصة تفاعلية</div>
+      <h1 class="game-title">القرار</h1>
+      <p class="tagline">سبع قرارات. ليلة واحدة. ثلاث نهايات.</p>
+      <div class="btns">
+        <button id="btnStart" class="btn primary">ابدأ</button>
+        <button id="btnContinue" class="btn ghost" hidden>كمّل من حيث وقفت</button>
+      </div>
+      <div class="foot">مستشفى حكومي — ٢:٣٠ صباحًا</div>
+    </div>
+  </div>
+
+  <div id="ending" class="screen ending-screen" hidden>
+    <div class="ending-card">
+      <div id="endKicker" class="kicker">النهاية</div>
+      <h2 id="endTitle" class="end-title"></h2>
+      <div id="endBody" class="end-body"></div>
+      <div id="endStats" class="end-stats"></div>
+      <div class="btns">
+        <button id="btnRestart" class="btn primary">من الأول</button>
+        <button id="btnMenu" class="btn ghost">الرئيسية</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading"><div class="spinner"></div><span>بيتحمّل…</span></div>
+
+  <button id="btnTap" class="tap-catch" aria-label="كمّل"></button>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/story.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
