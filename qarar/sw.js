@@ -1,4 +1,4 @@
-const CACHE = 'qarar-v16';
+const CACHE = 'qarar-v19-roam';
 const ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   'js/story.js',
   'js/audio.js',
   'js/world.js',
+  'js/roam.js',
   'js/game.js',
   'manifest.webmanifest',
   'fonts/tajawal-400.woff2',
@@ -68,6 +69,10 @@ const ASSETS = [
   'audio/vo/vo_t2_0.m4a',
   'audio/vo/vo_t3_0.m4a',
   'assets/characters/zizo.png',
+  'assets/faces/bowla.png',
+  'assets/faces/askary.png',
+  'assets/faces/hussein.png',
+  'assets/faces/zizo.png',
   'assets/characters/hussein.png',
   'assets/characters/askary.png',
   'assets/characters/bowla.png'

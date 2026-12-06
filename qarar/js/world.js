@@ -144,14 +144,14 @@ window.WORLD = (function () {
 
   /* ---------- characters ---------- */
   const LOOK = {
-    zizo:    { skin: '#120d0e', tee: '#3a121c', pants: '#0f1114', shoes: '#0a0c0f', hair: '#100c0a',
-               h: 1.02, build: 1.0,  style: 'hoodie' },
-    hussein: { skin: '#120d0e', tee: '#9aa1a4', pants: '#101317', shoes: '#0a0c0f', hair: '#0f0c0a',
-               h: 1.0,  build: 1.02, style: 'tee' },
-    askary:  { skin: '#120d0e', tee: '#41464a', pants: '#0e1114', shoes: '#0a0c0f', hair: '#0e0b09',
-               h: 0.99, build: 1.05, style: 'tee', watch: 1, shortHair: 1 },
-    bowla:   { skin: '#120d0e', tee: '#787d80', pants: '#101214', shoes: '#0a0c0f', hair: '#0f0c0a',
-               h: 0.95, build: 1.0,  style: 'tee', watch: 1 }
+    zizo:    { skin: '#b07a5c', tee: '#3a121c', pants: '#0f1114', shoes: '#0a0c0f', hair: '#100c0a',
+               h: 1.02, build: 1.0,  style: 'hoodie', fa: 0.90 },
+    hussein: { skin: '#bd8763', tee: '#9aa1a4', pants: '#101317', shoes: '#0a0c0f', hair: '#0f0c0a',
+               h: 1.0,  build: 1.02, style: 'tee', fa: 1.01 },
+    askary:  { skin: '#9c6349', tee: '#41464a', pants: '#0e1114', shoes: '#0a0c0f', hair: '#0e0b09',
+               h: 0.99, build: 1.05, style: 'tee', watch: 1, shortHair: 1, fa: 0.90 },
+    bowla:   { skin: '#8d5c43', tee: '#787d80', pants: '#101214', shoes: '#0a0c0f', hair: '#0f0c0a',
+               h: 0.95, build: 1.0,  style: 'tee', watch: 1, fa: 0.965 }
   };
   const RIM = new T.MeshBasicMaterial({ color: 0x8db6d2, side: T.BackSide, transparent: true, opacity: 0.55, depthWrite: false });
   const EYE = new T.MeshBasicMaterial({ color: 0x9fb6c6 });
@@ -181,6 +181,27 @@ window.WORLD = (function () {
     x.fillStyle = g; x.fillRect(0, 0, 128, 128);
     poolTexture = tex(c);
     return poolTexture;
+  }
+  const faceTex = {};
+  function faceTexture(id) {
+    if (faceTex[id]) return faceTex[id];
+    const t = new T.TextureLoader().load('assets/faces/' + id + '.png');
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    faceTex[id] = t;
+    return t;
+  }
+  function faceCap(w, h, rad, mat) {
+    const g = new T.PlaneGeometry(w, h, 10, 12);
+    const pos = g.attributes.position, lim = rad * 0.985;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i);
+      const d = Math.sqrt(x * x + y * y);
+      if (d > lim) { x *= lim / d; y *= lim / d; }
+      pos.setXY(i, x, y);
+      pos.setZ(i, Math.sqrt(Math.max(0.0001, rad * rad - x * x - y * y)));
+    }
+    g.computeVertexNormals();
+    return new T.Mesh(g, mat);
   }
   function cyl(rTop, rBot, h, mat, seg) {
     return new T.Mesh(new T.CylinderGeometry(rTop, rBot, h, seg || 8, 1), mat);
@@ -232,12 +253,17 @@ window.WORLD = (function () {
       const e = sph(0.028, skin, 0.45, 1.0, 0.75); e.position.set(s * R * 0.90, -0.006, -0.012); head.add(e);
     });
 
-    /* face in shadow: only the eyes catch a small highlight */
-    const fz = R * 0.90;
-    [-1, 1].forEach(sd => {
-      const gl = sph(0.0068, EYE, 1, 0.9, 0.7, 8);
-      gl.position.set(sd * 0.048, 0.016, fz * 1.02); head.add(gl);
+    /* face: the portrait's face baked onto the front of the head */
+    const ftx = faceTexture(id);
+    const faceMat = new T.MeshLambertMaterial({
+      map: ftx, transparent: true, opacity: 0.995, depthWrite: false,
+      emissive: 0xffffff, emissiveMap: ftx, emissiveIntensity: 0.18
     });
+    const fh = 0.176, fw = fh * (L.fa || 0.9);
+    const face = faceCap(fw, fh, R * 1.10, faceMat);
+    face.position.set(0, R * 0.04, 0);
+    face.renderOrder = 3;
+    head.add(face);
 
     /* hair: cap + fringe, hairline across the forehead */
     const hair = new T.Mesh(
@@ -500,6 +526,191 @@ window.WORLD = (function () {
     return g;
   }
 
+
+  /* ---------- free-roam level: one connected hospital interior ---------- */
+  let colliders = [], freeCam = false;
+
+  function seg(x1, z1, x2, z2) { colliders.push([x1, z1, x2, z2]); }
+
+  function bed(g, x, z, rot, matFrame, matSheet, matPillow) {
+    const b = new T.Group(); b.position.set(x, 0, z); b.rotation.y = rot || 0; g.add(b);
+    b.add(box(0.95, 0.09, 2.0, matFrame, 0, 0.52, 0));
+    b.add(box(0.9, 0.16, 1.9, matSheet, 0, 0.64, 0));
+    b.add(box(0.5, 0.1, 0.32, matPillow, 0, 0.74, -0.72));
+    [[-0.42, -0.9], [0.42, -0.9], [-0.42, 0.9], [0.42, 0.9]].forEach(q => {
+      b.add(box(0.06, 0.5, 0.06, matFrame, q[0], 0.25, q[1]));
+    });
+    b.add(box(0.95, 0.5, 0.06, matFrame, 0, 0.75, -1.0));
+    b.add(box(0.95, 0.5, 0.06, matFrame, 0, 0.75, 1.0));
+    return b;
+  }
+
+  function buildHospital() {
+    const g = new T.Group();
+    colliders = [];
+    g.add(new T.AmbientLight(0x252e35, 0.95));
+    g.add(new T.HemisphereLight(0x3d5468, 0x06090c, 0.45));
+    const ft = floorTex(), wt = wallTex(), ct = concreteTex();
+    const ceilM = lam(0x151a1f), wallM = lam(0xffffff, { map: wt });
+    const doorM = lam(0x2e3a44), winM = basic(0x9fc0cf, { transparent: true, opacity: 0.45 });
+    const panelM = basic(0xd2dde3);
+    const metalM = lam(0x8d979d), sheetM = lam(0xc9d2d6), pillowM = lam(0xdfe6e9);
+    const frameM = lam(0x4a555c);
+
+    /* corridor: x -1.85..1.85, z -12..15 */
+    g.add(plane(3.7, 27, lam(0xffffff, { map: ft }), 0, 0.002, 1.5, -Math.PI / 2));
+    g.add(plane(3.7, 27, ceilM, 0, 2.9, 1.5, Math.PI / 2));
+    // left wall with the room-12 doorway at z -7.6..-6.0
+    g.add(plane(4.4, 2.9, wallM, -1.85, 1.45, -9.8, 0, Math.PI / 2));
+    g.add(plane(21, 2.9, wallM, -1.85, 1.45, 4.5, 0, Math.PI / 2));
+    seg(-1.85, -12, -1.85, -7.6); seg(-1.85, -6.0, -1.85, 15);
+    // right wall with the station doorway at z 3.2..4.8
+    g.add(plane(15.2, 2.9, wallM, 1.85, 1.45, -4.4, 0, -Math.PI / 2));
+    g.add(plane(10.2, 2.9, wallM, 1.85, 1.45, 9.9, 0, -Math.PI / 2));
+    seg(1.85, -12, 1.85, 3.2); seg(1.85, 4.8, 1.85, 15);
+    // far wall behind the stairs landing
+    g.add(plane(3.7, 2.9, wallM, 0, 1.45, 15, 0, Math.PI));
+    seg(-1.85, 15, 1.85, 15);
+    // near wall behind the player at spawn
+    g.add(plane(3.7, 2.9, wallM, 0, 1.45, -12, 0, 0));
+    seg(-1.85, -12, 1.85, -12);
+
+    /* ceiling panels + lights down the corridor */
+    for (let i = 0; i < 6; i++) {
+      const z = 11 - i * 4.4;
+      g.add(box(1.35, 0.05, 0.42, panelM, 0, 2.88, z));
+      g.add(light(0xbdd2dd, 0.85, 7.5, 0, 2.6, z));
+    }
+
+    /* corridor props: doors, cart, chairs, sign */
+    for (let i = 0; i < 4; i++) {
+      const z = 9.5 - i * 4.6;
+      g.add(box(0.09, 2.1, 1.0, doorM, 1.79, 1.05, z));
+      g.add(box(0.03, 0.5, 0.44, winM, 1.83, 1.62, z));
+    }
+    g.add(box(0.62, 0.74, 1.5, metalM, -1.35, 0.4, 7.0));
+    g.add(box(0.66, 0.08, 1.54, lam(0xdde3e5), -1.35, 0.8, 7.0));
+    seg(-1.66, 6.25, -1.66, 7.75);
+    g.add(box(0.55, 0.06, 0.55, lam(0x37424a), 1.3, 0.45, -2.2));
+    g.add(box(0.55, 0.6, 0.06, lam(0x37424a), 1.3, 0.72, -2.45));
+    seg(1.02, -2.5, 1.58, -2.5);
+
+    /* room 12: x -7.4..-1.85, z -9.6..-3.6 */
+    g.add(plane(5.55, 6, lam(0xffffff, { map: ft }), -4.6, 0.002, -6.6, -Math.PI / 2));
+    g.add(plane(5.55, 6, ceilM, -4.6, 2.9, -6.6, Math.PI / 2));
+    g.add(plane(6, 2.9, wallM, -7.4, 1.45, -6.6, 0, Math.PI / 2));
+    g.add(plane(5.55, 2.9, wallM, -4.6, 1.45, -9.6, 0, 0));
+    g.add(plane(5.55, 2.9, wallM, -4.6, 1.45, -3.6, 0, Math.PI));
+    seg(-7.4, -9.6, -7.4, -3.6); seg(-7.4, -9.6, -1.85, -9.6); seg(-7.4, -3.6, -1.85, -3.6);
+    // door frame
+    g.add(box(0.1, 2.15, 0.1, frameM, -1.85, 1.07, -7.6));
+    g.add(box(0.1, 2.15, 0.1, frameM, -1.85, 1.07, -6.0));
+    g.add(box(0.1, 0.12, 1.7, frameM, -1.85, 2.16, -6.8));
+    g.add(light(0xb6ccd8, 0.8, 6.5, -4.4, 2.6, -6.4));
+    g.add(box(1.2, 0.04, 0.4, panelM, -4.4, 2.86, -6.4));
+    bed(g, -5.9, -7.9, 0, frameM, sheetM, pillowM);
+    seg(-6.5, -8.9, -5.3, -8.9);
+    bed(g, -3.1, -8.4, 0.12, frameM, sheetM, pillowM);
+    seg(-3.7, -9.4, -2.5, -9.4);
+    // monitor on a stand
+    const mon = new T.Group(); mon.position.set(-5.9, 0, -6.1); g.add(mon);
+    mon.add(box(0.06, 1.1, 0.06, metalM, 0, 0.55, 0));
+    mon.add(box(0.34, 0.24, 0.2, lam(0x2b343a), 0, 1.2, 0));
+    mon.add(plane(0.28, 0.18, basic(0xffffff, { map: tex(ecgTex()) }), 0, 1.2, 0.101));
+    seg(-6.1, -6.1, -5.7, -6.1);
+    // window with the night outside
+    g.add(plane(1.7, 1.25, basic(0xffffff, { map: tex(nightTex()) }), -7.36, 1.62, -6.4, 0, Math.PI / 2));
+    g.add(box(0.06, 1.35, 1.8, lam(0x39434a), -7.42, 1.62, -6.4));
+    // chair + the bag from the story
+    g.add(box(0.5, 0.06, 0.5, lam(0x37424a), -2.6, 0.45, -4.4));
+    g.add(box(0.5, 0.55, 0.06, lam(0x37424a), -2.6, 0.7, -4.65));
+    seg(-2.9, -4.65, -2.3, -4.65);
+    g.add(box(0.42, 0.34, 0.24, lam(0x1d2226), -5.9, 0.17, -8.9));
+
+    /* station: x 1.85..6.4, z 1.4..8.0 */
+    g.add(plane(4.55, 6.6, lam(0xffffff, { map: ct }), 4.1, 0.002, 4.7, -Math.PI / 2));
+    g.add(plane(4.55, 6.6, ceilM, 4.1, 2.9, 4.7, Math.PI / 2));
+    g.add(plane(6.6, 2.9, wallM, 6.4, 1.45, 4.7, 0, -Math.PI / 2));
+    g.add(plane(4.55, 2.9, wallM, 4.1, 1.45, 1.4, 0, 0));
+    g.add(plane(4.55, 2.9, wallM, 4.1, 1.45, 8.0, 0, Math.PI));
+    seg(6.4, 1.4, 6.4, 8.0); seg(1.85, 1.4, 6.4, 1.4); seg(1.85, 8.0, 6.4, 8.0);
+    g.add(box(0.1, 2.15, 0.1, frameM, 1.85, 1.07, 3.2));
+    g.add(box(0.1, 2.15, 0.1, frameM, 1.85, 1.07, 4.8));
+    g.add(box(0.1, 0.12, 1.7, frameM, 1.85, 2.16, 4.0));
+    g.add(light(0xb9cfdb, 0.9, 7, 4.2, 2.55, 4.6));
+    g.add(box(1.2, 0.04, 0.4, panelM, 4.2, 2.86, 4.6));
+    // counter
+    g.add(box(2.6, 0.9, 0.7, lam(0x8d979d), 4.6, 0.45, 6.9));
+    g.add(box(2.7, 0.07, 0.78, lam(0xdfe4e6), 4.6, 0.93, 6.9));
+    seg(3.3, 6.55, 5.9, 6.55);
+    g.add(box(0.4, 0.26, 0.24, lam(0x2b343a), 4.2, 1.1, 6.9));
+    g.add(plane(0.34, 0.2, basic(0xffffff, { map: tex(ecgTex()) }), 4.2, 1.1, 7.03));
+    g.add(box(0.5, 0.06, 0.5, lam(0x37424a), 5.6, 0.45, 5.9));
+    // noticeboard + chairs
+    g.add(plane(1.5, 1.0, basic(0xffffff, { map: tex(listTex()) }), 6.36, 1.55, 4.4, 0, -Math.PI / 2));
+    g.add(box(0.5, 0.06, 0.5, lam(0x37424a), 2.6, 0.45, 2.4));
+    seg(2.3, 2.65, 2.9, 2.65);
+    bed(g, 5.4, 2.6, 0, frameM, sheetM, pillowM);
+    seg(4.9, 1.6, 5.9, 1.6);
+
+    /* stairs landing at the far end */
+    const stepM = lam(0x3b4247), edgeM = lam(0x2a3034);
+    for (let i = 0; i < 7; i++) {
+      g.add(box(3.2, 0.18, 0.34, stepM, 0, 0.09 + i * 0.18, 13.6 + i * 0.34));
+      g.add(box(3.2, 0.02, 0.05, edgeM, 0, 0.19 + i * 0.18, 13.78 + i * 0.34));
+    }
+    const railM = lam(0x6b757c);
+    g.add(box(0.05, 0.05, 2.4, railM, -1.4, 1.0, 14.4));
+    g.add(box(0.05, 0.05, 2.4, railM, 1.4, 1.0, 14.4));
+
+    scene.fog = new T.Fog(0x070a0d, 9, 26);
+    return g;
+  }
+
+  /* ---------- roam api ---------- */
+  function placeActor(id, x, z, rot, act) {
+    const a = actors[id]; if (!a) return;
+    a.visible = true; a.position.set(x, 0, z); a.rotation.y = rot || 0;
+    const u = a.userData;
+    u.t = 1; u.act = act || 'idle'; u.from = null; u.p2 = null;
+    if (!u.phase) u.phase = Math.random() * 6;
+  }
+  function hideActorsExcept(ids) {
+    for (const k in actors) actors[k].visible = ids.indexOf(k) >= 0;
+  }
+  function setActorPose(id, act) { const a = actors[id]; if (a && a.userData.act !== act) a.userData.act = act; }
+  function freeCamera(px, py, pz, lx, ly, lz) {
+    freeCam = true; follow = null; camKeys = null;
+    camera.position.set(px, py, pz);
+    camera.lookAt(lx, ly, lz);
+    camera.userData.look = null;
+  }
+  function collide(x, z, r) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      const ax = c[0], az = c[1], bx = c[2], bz = c[3];
+      const dx = bx - ax, dz = bz - az;
+      const L = dx * dx + dz * dz || 1e-6;
+      let t = ((x - ax) * dx + (z - az) * dz) / L;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const cx = ax + dx * t, cz = az + dz * t;
+      let nx = x - cx, nz = z - cz;
+      const d = Math.hypot(nx, nz);
+      if (d < r) {
+        if (d < 1e-4) { nx = 1; nz = 0; }
+        const k = (r - d) / (d || 1);
+        x += nx * k; z += nz * k;
+      }
+    }
+    return [x, z];
+  }
+  function zoneAt(x, z) {
+    if (x < -1.85) return 'room12';
+    if (x > 1.85) return 'station';
+    if (z > 13.4) return 'stairs';
+    return 'corridor';
+  }
+
   const BUILDERS = { corridor: buildCorridor, room12: buildRoom12, station: buildStation, stairs: buildStairs };
 
   /* ---------- api ---------- */
@@ -663,7 +874,8 @@ window.WORLD = (function () {
   function update(dt) {
     elapsed += dt;
     // camera
-    if (follow && actors[follow.id] && actors[follow.id].visible) {
+    if (freeCam) { /* roam mode positions the camera itself */ }
+    else if (follow && actors[follow.id] && actors[follow.id].visible) {
       const a = actors[follow.id];
       const want = new T.Vector3(follow.p[0], follow.p[1], follow.p[2]).add(a.position);
       const k = 1 - Math.exp(-dt * (follow.smooth || 3.2));
@@ -737,7 +949,16 @@ window.WORLD = (function () {
     f.material.map = texture; f.material.opacity = 1; f.material.needsUpdate = true;
   }
 
+  function setLevel(name) {
+    if (current) { scene.remove(current); disposeTree(current); }
+    currentName = name;
+    current = buildHospital();
+    scene.add(current);
+    dust = null;
+  }
+
   return { init, update, setScene, setCamera, applyActors, pickBowla, setFace,
+    setLevel, placeActor, hideActorsExcept, setActorPose, freeCamera, collide, zoneAt,
     get actors() { return actors; },
     get renderer() { return renderer; }, get camera() { return camera; },
     get sceneName() { return currentName; } };
