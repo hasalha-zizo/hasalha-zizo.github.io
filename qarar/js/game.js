@@ -328,7 +328,7 @@
     state: () => JSON.parse(JSON.stringify(state)),
     beat: () => state.beat,
     total: () => total,
-    tick: sec => { let t = 0; while (t < sec) { const d = Math.min(0.05, sec - t); stepTimeline(d); A.tickMusic(d); t += d; } },
+    tick: sec => { let t = 0; while (t < sec) { const d = Math.min(0.05, sec - t); stepTimeline(d); A.tickMusic(d); W.update(d); t += d; } },
     dbg: () => ({ playing, paused, beatT, total, choiceOpen, tl: timeline.length, opts: (S.BEATS[state.beat].choice || {}).opts ? S.BEATS[state.beat].choice.opts.length : -1 })
   };
 
