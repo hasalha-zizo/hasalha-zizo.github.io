@@ -447,17 +447,24 @@ function reflow(){
  const dayEnd=cfg?cfg.end:mins(22,30);
  const B=planFor(today);
  const missed=B.filter(b=>(b.type==='study'||b.type==='review')&&!S.done[b.id]&&!S.skipped[b.id]&&b.b<=cur);
- let c=Math.max(r5(cur+5),cfg?cfg.start:0);
- const room=Math.max(0,dayEnd-c);
- const fits=Math.min(missed.length,Math.max(0,Math.floor((room+10)/60)));
+ const from=Math.max(r5(cur+5),cfg?cfg.start:0);
  let movedToday=0;
- missed.slice(0,fits).forEach(b=>{
-  const e=Math.min(c+50,dayEnd);
-  S.edit[today]=S.edit[today]||{};
-  S.edit[today][b.key]={a:c,b:e};
-  c=e+10;movedToday++;
- });
- const rest=missed.slice(fits);
+ if(missed.length){
+  const busy=B.filter(b=>!missed.includes(b)&&b.b>from).map(b=>[b.a,b.b]);
+  const segs=freeSegs(from,dayEnd,busy);
+  for(const sg of segs){
+   let c=sg[0];
+   while(movedToday<missed.length&&c+30<=sg[1]){
+    const e=Math.min(c+50,sg[1]);
+    const b=missed[movedToday];
+    S.edit[today]=S.edit[today]||{};
+    S.edit[today][b.key]={a:c,b:e};
+    movedToday++;c=e+10;
+   }
+   if(movedToday>=missed.length)break;
+  }
+ }
+ const rest=missed.slice(movedToday);
  const pend=[];
  const ovl=flexOverflow(today);
  if(ovl.length&&S.day[today]){S.day[today].skipN=(S.day[today].skipN||0)+ovl.length}
