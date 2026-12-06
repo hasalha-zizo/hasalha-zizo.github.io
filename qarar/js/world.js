@@ -470,13 +470,7 @@ window.WORLD = (function () {
   function setCamera(keys, dur, followSpec) {
     follow = followSpec || null;
     if (!keys || !keys.length) return;
-    keys = keys.map(k => {
-      const l = new T.Vector3().fromArray(k.l), p = new T.Vector3().fromArray(k.p);
-      const portrait = (camera && camera.aspect < 0.85);
-      const d = p.distanceTo(l), minD = k.min || (portrait ? 3.4 : 3.0);
-      if (d < minD) p.copy(l).add(p.clone().sub(l).normalize().multiplyScalar(minD));
-      return { p: p.toArray(), l: k.l };
-    });
+    keys = keys.map(k => ({ p: k.p.slice(), l: k.l.slice() }));
     camKeys = keys; camT = 0; camDur = Math.max(0.5, dur || 6);
     if (keys.length === 1) {
       camera.position.fromArray(keys[0].p);
