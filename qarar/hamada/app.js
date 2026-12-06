@@ -14,15 +14,9 @@
   try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 
-  const ageNow = () => {
-    const d = new Date();
-    let a = d.getFullYear() - 2007;
-    if (d.getMonth() < 6 || (d.getMonth() === 6 && d.getDate() < 16)) a--;
-    return a;
-  };
   const FACTS = [
     'انت زياد عماد، وأنا بناديك زيزو.',
-    () => 'عيد ميلادك 16 يوليو، يعني انت ' + ageNow() + ' سنة.',
+    'عيد ميلادك ١٦ يوليو.',
     'انت قاعد في إسكندرية.',
     'انت اللي سميتني حمادة. أنا كنت من غير اسم قبل كده.'
   ];
@@ -43,10 +37,21 @@
     'أنا هنا لو احتجتني.',
     'لمسني لو عايز أشوفك بتعمل إيه.'
   ];
-  const pick = a => {
-    const v = a[Math.floor(Math.random() * a.length)];
-    return typeof v === 'function' ? v() : v;
+  const MIC = ['هههه، ده صوتك؟', 'قلتها زي ما هي. بصوتي بقى.'];
+  const WHO = 'أنا حمادة. أنا اللي بتكلم معاه على الشاشة دي، وبعد أول مرة بشتغل من غير نت.';
+  /* one recorded file per line, in audio/say/. null means the clip is held back */
+  const SAY = {
+    when: ['greet-a-01', 'greet-a-02', 'greet-a-03', 'greet-a-04', 'greet-a-05'],
+    first: 'greet-b-first',
+    many: 'greet-b-many',
+    facts: ['fact-01', 'fact-02', 'fact-03', 'fact-04'],
+    can: ['can-01', 'can-02', 'can-03'],
+    who: 'who-01',
+    jokes: ['joke-01', 'joke-02', 'joke-03', 'joke-04'],
+    idle: ['idle-01', 'idle-02', 'idle-03'],
+    mic: [null, 'mic-02']
   };
+  const pickIdx = n => Math.floor(Math.random() * n);
 
   /* ---------- mesh ---------- */
   const MESH = { api: null, meta: null, on: false, pose: null, alpha: 0, target: 0, until: 0 };
@@ -114,12 +119,9 @@
     const p = a.play(); if (p && p.catch) p.catch(() => {});
     return true;
   }
-  function speak(text) {
-    bubble(text);
-    if (muted) return;
+  function tts(text) {
     if (!('speechSynthesis' in window)) return;
     try {
-      stopVoice();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ar-EG'; u.rate = 0.98; u.pitch = 0.95;
       if (speechVoice) u.voice = speechVoice;
@@ -127,6 +129,50 @@
       selfPlaying = true;
       u.onend = () => { selfPlaying = false; };
     } catch (e) {}
+  }
+  function speak(text) {
+    bubble(text);
+    if (muted) return;
+    stopVoice();
+    tts(text);
+  }
+  /* a recorded line: play audio/say/<id>.m4a, keep the phone voice as the fallback */
+  let unlocked = false, pendingSay = null;
+  function playSayAudio(id, text, onEnd) {
+    const fin = () => { selfPlaying = false; if (onEnd) onEnd(); };
+    if (muted) { setTimeout(fin, Math.max(800, text.length * 55)); return; }
+    stopVoice();
+    const a = new Audio('audio/say/' + id + '.m4a');
+    curAudio = a;
+    selfPlaying = true;
+    let done = false;
+    const finish = () => { if (done) return; done = true; fin(); };
+    a.onended = finish;
+    a.onerror = () => { finish(); if (!muted) tts(text); };
+    const p = a.play();
+    if (p && p.catch) p.catch(() => {
+      /* iOS blocks audio until the first touch: hold the line and play it then */
+      if (!unlocked) { pendingSay = { id, text }; selfPlaying = false; return; }
+      finish();
+      if (!muted) tts(text);
+    });
+  }
+  function sayText(id, text, onEnd) {
+    bubble(text);
+    if (id === null) { if (onEnd) setTimeout(onEnd, Math.max(800, text.length * 55)); return; }
+    playSayAudio(id, text, onEnd);
+  }
+  function unlockAudio() {
+    if (unlocked) return;
+    unlocked = true;
+    try {
+      const a = new Audio('audio/say/greet-a-02.m4a');
+      a.volume = 0;
+      const p = a.play();
+      if (p && p.then) p.then(() => { a.pause(); }).catch(() => {});
+    } catch (e) {}
+    const q = pendingSay;
+    if (q) { pendingSay = null; sayText(q.id, q.text); }
   }
   function loadVoices() {
     if (!('speechSynthesis' in window)) return;
@@ -378,7 +424,8 @@
     s.start(); srcNode = s;
     playingUntil = performance.now() + (lastBuffer.duration / 0.78) * 1000 + 400;
     wobble('happy');
-    bubble(pick(['هههه، ده صوتك؟', 'قلتها زي ما هي. بصوتي بقى.']));
+    const mi = pickIdx(MIC.length);
+    setTimeout(() => sayText(SAY.mic[mi], MIC[mi]), lastBuffer.duration / 0.78 * 1000 + 260);
   }
 
   /* ---------- layout ---------- */
@@ -417,22 +464,28 @@
   /* ---------- what he can say ---------- */
   function greet() {
     const h = new Date().getHours();
-    const when = h < 5 ? 'انت لسه صاحي؟' : h < 12 ? 'صباح الخير' : h < 18 ? 'إزيك النهاردة' : h < 23 ? 'مساء الخير' : 'لسه صاحي؟';
+    const wi = h < 5 ? 0 : h < 12 ? 1 : h < 18 ? 2 : h < 23 ? 3 : 4;
+    const whenText = ['انت لسه صاحي؟', 'صباح الخير', 'إزيك النهاردة', 'مساء الخير', 'لسه صاحي؟'][wi];
     const n = (store.opens || 0);
     store.opens = n + 1;
     store.last = Date.now();
     save();
-    let line = when + ' يا زيزو.';
-    if (n === 0) line += ' دي أول مرة تفتحني.';
-    else if (n < 12) line += ' دي المرة رقم ' + (n + 1) + ' اللي تفتحني فيها.';
-    else line += ' بقيت تفتحني كتير. أنا مش زعلان.';
-    setTimeout(() => speak(line), 900);
+    const c = n === 0
+      ? { id: SAY.first, text: 'دي أول مرة تفتحني.' }
+      : n < 12
+        ? { id: 'greet-b-' + (n + 1 < 10 ? '0' : '') + (n + 1), text: 'دي المرة رقم ' + (n + 1) + ' اللي تفتحني فيها.' }
+        : { id: SAY.many, text: 'بقيت تفتحني كتير. أنا مش زعلان.' };
+    const head = whenText + ' يا زيزو.';
+    setTimeout(() => {
+      bubble(head + ' ' + c.text);
+      playSayAudio(SAY.when[wi], head, () => playSayAudio(c.id, c.text));
+    }, 900);
   }
   const CHIPS = [
-    { t: 'قولي حاجة عني', fn: () => speak(pick(FACTS)) },
-    { t: 'بتعرف تعمل إيه؟', fn: () => speak(pick(CAN)) },
-    { t: 'هات نكتة', fn: () => { wobble('happy'); speak(pick(JOKES)); } },
-    { t: 'انت مين؟', fn: () => speak('أنا حمادة. أنا اللي بتكلم معاه على الشاشة دي، وبعد أول مرة بشتغل من غير نت.') }
+    { t: 'قولي حاجة عني', fn: () => { const i = pickIdx(FACTS.length); sayText(SAY.facts[i], FACTS[i]); } },
+    { t: 'بتعرف تعمل إيه؟', fn: () => { const i = pickIdx(CAN.length); sayText(SAY.can[i], CAN[i]); } },
+    { t: 'هات نكتة', fn: () => { wobble('happy'); const i = pickIdx(JOKES.length); sayText(SAY.jokes[i], JOKES[i]); } },
+    { t: 'انت مين؟', fn: () => sayText(SAY.who, WHO) }
   ];
   function buildChips() {
     const w = $('chips'); w.innerHTML = '';
@@ -463,7 +516,9 @@
     if (now > blinkTimer) { blink(); blinkTimer = now + 2600 + Math.random() * 3200; }
     if (now > idleTimer) {
       if (!muted && !speaking) {
-        if (MESH.on && Math.random() < 0.3) showPose('sleepy', 4200);
+        const r = Math.random();
+        if (r < 0.24 && MESH.on) showPose('sleepy', 4200);
+        else if (r < 0.82) { const i = pickIdx(SAY.idle.length); sayText(SAY.idle[i], IDLE[i]); }
         else playClip(idleFlip++ % 2 ? 'idle2' : 'idle1');
       }
       idleTimer = now + 15000 + Math.random() * 9000;
@@ -603,6 +658,9 @@
     },
     pose: n => (n ? showPose(n, 6000) : stopPose()),
     say: t => speak(t),
+    sayId: (id, t) => { playSayAudio(id, t || '', null); return true; },
+    audio: () => (curAudio ? { file: (curAudio.src || '').split('/').pop(), t: Math.round(curAudio.currentTime * 100) / 100,
+      d: Math.round((curAudio.duration || 0) * 100) / 100, paused: curAudio.paused } : null),
     chip: i => CHIPS[i].fn(),
     stroke: () => onStroke(),
     quiet: () => { muted = true; idleTimer = performance.now() + 9e8; stopVoice(); return true; },
@@ -610,6 +668,9 @@
     listen: () => toggleListen(),
     rms: () => lastRms
   };
+
+  ['touchstart', 'pointerdown', 'click'].forEach(ev =>
+    document.addEventListener(ev, unlockAudio, { passive: true }));
 
   if (document.readyState === 'complete' || document.readyState === 'interactive') boot();
   else document.addEventListener('DOMContentLoaded', boot);
