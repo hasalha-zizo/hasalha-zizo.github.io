@@ -1,4 +1,4 @@
-const CACHE = 'qarar-v15';
+const CACHE = 'qarar-v16';
 const ASSETS = [
   './',
   'index.html',

@@ -144,16 +144,44 @@ window.WORLD = (function () {
 
   /* ---------- characters ---------- */
   const LOOK = {
-    zizo:    { skin: '#b87c58', tee: '#6a2130', pants: '#1a1d23', shoes: '#0f1216', hair: '#1b1410',
+    zizo:    { skin: '#120d0e', tee: '#3a121c', pants: '#0f1114', shoes: '#0a0c0f', hair: '#100c0a',
                h: 1.02, build: 1.0,  style: 'hoodie' },
-    hussein: { skin: '#bd8259', tee: '#e7e8e7', pants: '#1b2027', shoes: '#14171c', hair: '#171310',
+    hussein: { skin: '#120d0e', tee: '#9aa1a4', pants: '#101317', shoes: '#0a0c0f', hair: '#0f0c0a',
                h: 1.0,  build: 1.02, style: 'tee' },
-    askary:  { skin: '#9d6749', tee: '#5c6063', pants: '#15181d', shoes: '#0e1114', hair: '#1d1a17',
+    askary:  { skin: '#120d0e', tee: '#41464a', pants: '#0e1114', shoes: '#0a0c0f', hair: '#0e0b09',
                h: 0.99, build: 1.05, style: 'tee', watch: 1, shortHair: 1 },
-    bowla:   { skin: '#8f5d42', tee: '#bcc0c1', pants: '#1e1f22', shoes: '#242320', hair: '#1a1512',
+    bowla:   { skin: '#120d0e', tee: '#787d80', pants: '#101214', shoes: '#0a0c0f', hair: '#0f0c0a',
                h: 0.95, build: 1.0,  style: 'tee', watch: 1 }
   };
+  const RIM = new T.MeshBasicMaterial({ color: 0x8db6d2, side: T.BackSide, transparent: true, opacity: 0.55, depthWrite: false });
+  const EYE = new T.MeshBasicMaterial({ color: 0x9fb6c6 });
 
+  /* inverted-hull rim light: a back-facing shell around each silhouette shape */
+  function addRim(root, skip) {
+    const meshes = [];
+    root.traverse(o => { if (o.isMesh && o.userData.rim) meshes.push(o); });
+    meshes.forEach(m => {
+      const hull = new T.Mesh(m.geometry, RIM);
+      hull.position.copy(m.position);
+      hull.rotation.copy(m.rotation);
+      hull.scale.copy(m.scale).multiplyScalar(1.045);
+      hull.renderOrder = -1;
+      m.parent.add(hull);
+    });
+  }
+
+  let poolTexture = null;
+  function poolTex() {
+    if (poolTexture) return poolTexture;
+    const c = cnv(128, 128), x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 64, 3, 64, 64, 62);
+    g.addColorStop(0, 'rgba(168,205,228,0.62)');
+    g.addColorStop(0.45, 'rgba(130,175,205,0.22)');
+    g.addColorStop(0.85, 'rgba(90,130,160,0.05)'); g.addColorStop(1, 'rgba(90,130,160,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    poolTexture = tex(c);
+    return poolTexture;
+  }
   function cyl(rTop, rBot, h, mat, seg) {
     return new T.Mesh(new T.CylinderGeometry(rTop, rBot, h, seg || 8, 1), mat);
   }
@@ -187,7 +215,7 @@ window.WORLD = (function () {
       [0.114, -0.10], [0.116, 0.02], [0.114, 0.12], [0.126, 0.24], [0.138, 0.34],
       [0.146, 0.44], [0.148, 0.52], [0.138, 0.565], [0.108, 0.60], [0.080, 0.615]
     ], teeM, 16);
-    body.scale.set(B, 1, 0.66); torso.add(body);
+    body.scale.set(B, 1, 0.66); body.userData.rim = 1; torso.add(body);
     const shL = sph(0.056, teeM, 1, 0.9, 0.86); shL.position.set(-0.152 * B, 0.552, 0); torso.add(shL);
     const shR = sph(0.056, teeM, 1, 0.9, 0.86); shR.position.set(0.152 * B, 0.552, 0); torso.add(shR);
 
@@ -196,7 +224,7 @@ window.WORLD = (function () {
     const nk = cyl(0.046, 0.056, 0.11, skin, 10); nk.position.y = 0.045; neck.add(nk);
 
     /* head */
-    const R = 0.128;
+    const R = 0.120;
     const head = new T.Group(); head.position.y = 0.155; neck.add(head);
     const skull = sph(R, skin, 0.90, 1.02, 0.94, 16); head.add(skull);
     const jaw = sph(R * 0.82, skin, 0.84, 0.78, 0.86); jaw.position.set(0, -R * 0.46, 0.012); head.add(jaw);
@@ -204,39 +232,26 @@ window.WORLD = (function () {
       const e = sph(0.028, skin, 0.45, 1.0, 0.75); e.position.set(s * R * 0.90, -0.006, -0.012); head.add(e);
     });
 
-    /* modelled face: eyes, brows, nose, mouth */
+    /* face in shadow: only the eyes catch a small highlight */
     const fz = R * 0.90;
-    [-1, 1].forEach(s => {
-      const white = sph(0.026, lam(0xcfc9bf), 1, 0.60, 0.5); white.position.set(s * 0.047, 0.018, fz * 0.88); head.add(white);
-      const iris = sph(0.0125, lam(0x241b14), 1, 1, 0.6); iris.position.set(s * 0.048, 0.016, fz * 1.00); head.add(iris);
-      const brow = box(0.062, 0.013, 0.016, browM, s * 0.050, 0.062, fz * 0.94);
-      brow.rotation.z = -s * 0.10; head.add(brow);
+    [-1, 1].forEach(sd => {
+      const gl = sph(0.0068, EYE, 1, 0.9, 0.7, 8);
+      gl.position.set(sd * 0.048, 0.016, fz * 1.02); head.add(gl);
     });
-    const nose = box(0.023, 0.042, 0.026, skin, 0, -0.016, fz * 0.99); head.add(nose);
-    const noseTip = sph(0.014, skin, 1, 0.85, 0.9); noseTip.position.set(0, -0.036, fz * 1.03); head.add(noseTip);
-    const mouth = box(0.046, 0.009, 0.012, lipM, 0, -0.072, fz * 0.97); head.add(mouth);
 
     /* hair: cap + fringe, hairline across the forehead */
     const hair = new T.Mesh(
-      new T.SphereGeometry(R * 1.045, 16, 12, 0, Math.PI * 2, 0, L.shortHair ? 1.02 : 1.16), hairM);
-    hair.scale.set(0.92, 1.04, 0.96); hair.position.y = 0.004; head.add(hair);
-    const fringe = box(0.185, 0.055, 0.055, hairM, 0, 0.108, fz * 0.72);
-    fringe.rotation.x = 0.22; head.add(fringe);
-    if (!L.shortHair) {
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + 0.3;
-        const c = sph(0.030, hairM, 1, 0.78, 1);
-        c.position.set(Math.cos(a) * R * 0.60, R * (0.90 - (i % 3) * 0.05), Math.sin(a) * R * 0.52 - 0.012);
-        head.add(c);
-      }
-    }
+      new T.SphereGeometry(R * 1.04, 16, 12, 0, Math.PI * 2, 0, L.shortHair ? 1.12 : 1.45), hairM);
+    hair.scale.set(0.92, 1.04, 0.96); hair.position.y = 0.004; hair.userData.rim = 1; head.add(hair);
+    const nape = sph(R * 0.94, hairM, 0.92, 0.62, 0.94);
+    nape.position.set(0, -R * 0.18, -R * 0.10); head.add(nape);
 
     /* arms: shoulder -> elbow -> hand, hand ends mid-thigh */
     function arm(side) {
       const upper = new T.Group(); upper.position.set(side * 0.175 * B, 0.552, 0); torso.add(upper);
       upper.rotation.z = -side * 0.05;
       const cap = sph(0.050, teeM, 1, 0.9, 0.88); cap.position.y = -0.004; upper.add(cap);
-      const ua = cyl(0.050, 0.042, 0.34, skin, 10); ua.position.y = -0.17; upper.add(ua);
+      const ua = cyl(0.050, 0.042, 0.34, skin, 10); ua.position.y = -0.17; ua.userData.rim = 1; upper.add(ua);
       const slv = L.style === 'hoodie'
         ? cyl(0.049, 0.043, 0.30, teeM, 10)
         : cyl(0.049, 0.045, 0.155, teeM, 10);
@@ -260,7 +275,7 @@ window.WORLD = (function () {
     /* legs: hip -> knee -> foot */
     function leg(side) {
       const thigh = new T.Group(); thigh.position.set(side * 0.096 * B, -0.03, -0.022); hips.add(thigh);
-      const t = cyl(0.069, 0.056, 0.42, pantsM, 10); t.position.y = -0.21; thigh.add(t);
+      const t = cyl(0.069, 0.056, 0.42, pantsM, 10); t.position.y = -0.21; t.userData.rim = 1; thigh.add(t);
       const knee = new T.Group(); knee.position.y = -0.42; thigh.add(knee);
       const s = cyl(0.056, 0.042, 0.40, pantsM, 10); s.position.y = -0.20; knee.add(s);
       knee.add(box(0.108, 0.078, 0.245, shoeM, 0, -0.415, 0.038));
@@ -280,12 +295,16 @@ window.WORLD = (function () {
         const tip = cyl(0.0065, 0.0065, 0.022, lam(0xd8d2c4), 6);
         tip.position.set(s * 0.032, 0.352, 0.086); torso.add(tip);
       });
-      const pk = box(0.165, 0.09, 0.018, lam('#5c1b26'), 0, 0.16, 0.082); torso.add(pk);
     } else {
       const collar = new T.Mesh(new T.TorusGeometry(0.068, 0.012, 6, 14), teeM);
       collar.position.set(0, 0.600, 0.0); collar.rotation.x = Math.PI / 2; torso.add(collar);
     }
 
+    addRim(g, m => m.material === lipM || m.material === darkM || m.material === metal);
+    const pool = new T.Mesh(new T.PlaneGeometry(1.7, 1.7), new T.MeshBasicMaterial({
+      map: poolTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending
+    }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.012; g.add(pool);
     g.scale.setScalar(L.h);
     g.userData = { hips, torso, head, neck, armL: aL.upper, elbowL: aL.elbow, armR: aR.upper, elbowR: aR.elbow,
       legL: lL.thigh, kneeL: lL.knee, legR: lR.thigh, kneeR: lR.knee, face: null, id,
@@ -337,7 +356,7 @@ window.WORLD = (function () {
     const p = [];
     for (let i = 0; i < 200; i++) p.push((Math.random() - 0.5) * 3.4, Math.random() * 2.7, (Math.random() - 0.5) * 26);
     const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-    dust = new T.Points(pg, new T.PointsMaterial({ color: 0x9fb4c2, size: 0.022, transparent: true, opacity: 0.42, sizeAttenuation: true }));
+    dust = new T.Points(pg, new T.PointsMaterial({ color: 0x9fb4c2, size: 0.022, transparent: true, opacity: 0.55, sizeAttenuation: true }));
     g.add(dust);
     scene.fog = new T.Fog(0x080b0e, 5, 26);
     return g;
