@@ -4,7 +4,7 @@
   const BODY = 'assets/body/';   // full-body renders drop in here; portraits are the fallback
 
   const CHARS = {
-    zizo: { name: 'زيزو', portrait: 'assets/characters/zizo.png', body: BODY + 'zizo.png',
+    zizo: { name: 'زيزو', portrait: 'assets/characters/zizo.png', body: BODY + 'zizo.webp',
       pitch: .95, rate: .98, ownVoice: 1, eyes: [[33.1, 9.6], [48.2, 9.4]], zoneX: [.18, .75], feetX: [.10, .99],
       lines: { idle: ['أنا مش نايم. أنا بفكر وأنا مغمض.', 'الشيفت لسه ما خلصش؟', 'حد يسألني حاجة عشان أهرب من الشغل.'],
         head: ['أيوه… في دماغي شغل كتير.', 'ماتخبطش على دماغي، فيها دين.'],
@@ -13,17 +13,17 @@
         annoyed: ['كفاية بجد.', 'بقولك إيه، أنا مش مزاج.'],
         dizzy: ['الدنيا بتلف… زي الشيفت.', 'أنا مش لاحق. سيبني.'],
         happy: ['أهو ده الكلام.', 'كده أنا مبسوط. متزودش بقى.'] } },
-    hussein: { name: 'محمد حسين', portrait: 'assets/characters/hussein.png', body: BODY + 'hussein.png',
+    hussein: { name: 'محمد حسين', portrait: 'assets/characters/hussein.png', body: BODY + 'hussein.webp',
       pitch: 1.12, rate: 1.04, eyes: [[32.6, 10.2], [47.2, 10.0]], zoneX: [.12, .62], feetX: [.01, .99],
       lines: { idle: ['ماتقلقش، أنا واقف معاك.', 'الشيفت ده طويل، بس بنعديه.'],
         head: ['إيه يا عم، في حاجة؟'], belly: ['أنا كنت جعان قبل ما تشوفني.'], feet: ['أنا بجري أكتر من الدكاترة.'],
         annoyed: ['خلاص يا زيزو، بجد.'], dizzy: ['لا لا، أنا بدوخ.'], happy: ['أهو ده اللي أنا عايزه.'] } },
-    askary: { name: 'مصطفى العسكري', portrait: 'assets/characters/askary.png', body: BODY + 'askary.png',
+    askary: { name: 'مصطفى العسكري', portrait: 'assets/characters/askary.png', body: BODY + 'askary.webp',
       pitch: .72, rate: .84, eyes: [[26.7, 9.3], [41.1, 9.0]], zoneX: [.15, .62], feetX: [.04, .99],
       lines: { idle: ['الوقت بيمشي، والفلوس بتقف.', 'أنا مش بطلب كتير. بطلب اللي ليا.'],
         head: ['ماتلمسش دماغي. أنا بفكر.'], belly: ['أنا مش بضحك على الحاجات دي.'], feet: ['أنا واقف على أرض صلبة.'],
         annoyed: ['أنا صبري مش طويل.'], dizzy: ['أنا مش بدوخ. أنا بس بستنى.'], happy: ['أه، كده أنا راضي.'] } },
-    bowla: { name: 'بوله', portrait: 'assets/characters/bowla.png', body: BODY + 'bowla.png',
+    bowla: { name: 'بوله', portrait: 'assets/characters/bowla.png', body: BODY + 'bowla.webp',
       pitch: 1.4, rate: 1.14, eyes: [[40.0, 10.0], [50.6, 9.8]], zoneX: [.24, .66], feetX: [.22, .99],
       lines: { idle: ['أنا كنت ماشي هنا قبل ما المستشفى تتبني.', 'محدش عارف أنا بشتغل إيه هنا. ولا أنا.'],
         head: ['فوق هنا مفيش حاجة. أنا دوّرت.'], belly: ['أنا مش جعان. أنا بحب القهوة اللي مش بشربها.'], feet: ['أنا ماشي في نفس المكان من الصبح.'],
@@ -35,6 +35,10 @@
   let muted = false, idleTimer = 0, blinkTimer = 0, bubbleT = 0;
   let actx = null, lastBuffer = null, srcNode = null;
   let speechVoice = null, pokeFlip = 0, idleFlip = 0;
+
+  /* ---------- deformable sprite ---------- */
+  const MESH = { api: null, meta: null, on: false, pose: null, alpha: 0, target: 0, until: 0 };
+  const POSE_NAMES = ['hit', 'dizzy', 'happy', 'eating', 'sleepy'];
 
   /* ---------- physics motion ---------- */
   /* the sprite is moved by a spring: an impulse throws it, the spring pulls it back */
@@ -78,28 +82,64 @@
   }
   function settle() { M.vx = M.vy = M.vr = M.vsx = M.vsy = 0; M.x = M.y = M.rot = 0; M.sx = M.sy = 1; M.swayT = 0; }
 
-  /* zone-specific knockback, away from the point that was touched */
-  function knock(zone, px, py) {
+  /* where the finger lands decides what moves: the mesh takes the hit locally,
+     the whole body only drifts a little */
+  function boxUV(x, y) {
+    const m = MESH.meta && MESH.meta[cur];
+    const r = $('charImg').getBoundingClientRect();
+    if (!m || !r.width) return null;
+    const kx = r.width / m.w, ky = r.height / m.h;
+    const bx = r.left + m.box[0] * kx, by = r.top + m.box[1] * ky;
+    const bw = (m.box[2] - m.box[0]) * kx, bh = (m.box[3] - m.box[1]) * ky;
+    if (!bw || !bh) return null;
+    return { u: (x - bx) / bw, v: (y - by) / bh };
+  }
+  function zoneOf(u, v) {
+    if (v < 0.245) return Math.abs(u - 0.5) > 0.145 ? 'shoulder' : 'head';
+    if (v < 0.63) return 'belly';
+    return 'feet';
+  }
+  function knock(zone, p) {
     const r = $('charImg').getBoundingClientRect();
     if (!r.width) return;
     const s = spriteScale();
-    const cx = r.left + r.width / 2;
-    const dir = Math.max(-1, Math.min(1, (px - cx) / (r.width * 0.5))) || (Math.random() < .5 ? -1 : 1);
+    const api = MESH.on ? MESH.api : null;
+    const dir = Math.max(-1, Math.min(1, (0.5 - p.u) * 3.2)) || (p.u < 0.5 ? 1 : -1);
     if (zone === 'head') {
-      impulse({ vx: -dir * 1750 * s, vr: -dir * 620 * s, vy: 120 * s, vsx: -0.10, vsy: 0.08 });
+      if (api) api.impulse(p.u, p.v, { ax: dir * 0.85, ay: 0.30, r: 0.17, spin: dir * 3.2, pu: 0.5, pv: 0.26 });
+      impulse({ vx: dir * 260 * s, vr: dir * 70 * s });
+    } else if (zone === 'shoulder') {
+      if (api) api.impulse(p.u, p.v, { ax: dir * 1.15, ay: 0.12, r: 0.13, spin: dir * 1.6, pu: 0.5, pv: 0.24 });
+      impulse({ vx: dir * 90 * s });
     } else if (zone === 'belly') {
-      impulse({ vy: 980 * s, vx: -dir * 520 * s, vsx: 0.16, vsy: -0.14 });
+      if (api) api.impulse(p.u, p.v, { ax: dir * 0.45, ay: 0.85, r: 0.21 });
+      impulse({ vy: 200 * s, vx: dir * 90 * s });
     } else {
-      impulse({ vy: -1550 * s, vx: -dir * 380 * s, vr: -dir * 150 * s, vsy: 0.10 });
+      if (api) api.impulse(p.u, p.v, { ax: dir * 0.30, ay: -0.60, r: 0.22 });
+      impulse({ vy: -1250 * s, vx: dir * 240 * s, vsy: 0.08 });
     }
   }
   function wobble(kind) {
     const s = spriteScale();
-    if (kind === 'happy') impulse({ vy: -620 * s, vr: 250 * s, vsx: 0.08, vsy: -0.06 });
-    else if (kind === 'annoyed') impulse({ vx: 700 * s, vr: -280 * s });
-    else if (kind === 'dizzy') { M.swayT = 3.0; impulse({ vr: 300 * s }); }
-    else if (kind === 'hurt') impulse({ vx: 800 * s, vr: 240 * s });
-    else if (kind === 'eat') impulse({ vy: 420 * s, vsx: 0.14, vsy: -0.12 });
+    const api = MESH.on ? MESH.api : null;
+    if (kind === 'happy') {
+      if (api) api.impulse(0.5, 0.28, { ax: 0, ay: -0.55, r: 0.42 });
+      impulse({ vy: -520 * s, vsx: 0.06, vsy: -0.05 });
+      showPose('happy', 1900);
+    } else if (kind === 'annoyed') {
+      if (api) api.impulse(0.5, 0.30, { ax: 0.7, ay: 0, r: 0.45 });
+      impulse({ vx: 520 * s, vr: -200 * s });
+    } else if (kind === 'dizzy') {
+      M.swayT = 3.0;
+      if (api) api.impulse(0.5, 0.10, { ax: 0.6, ay: 0, r: 0.30, spin: 3.5, pu: 0.5, pv: 0.26 });
+      impulse({ vr: 260 * s });
+      showPose('dizzy', 2600);
+    } else if (kind === 'hurt') impulse({ vx: 800 * s, vr: 240 * s });
+    else if (kind === 'eat') {
+      if (api) api.impulse(0.5, 0.34, { ax: 0, ay: 0.80, r: 0.24 });
+      impulse({ vy: 320 * s, vsx: 0.12, vsy: -0.10 });
+      showPose('eating', 1800);
+    }
   }
 
   /* ---------- audio ---------- */
@@ -119,16 +159,17 @@
   }
   function playVoice(cat) {
     const list = VOICE_MAP[cat];
-    if (!list) return false;
-    let name = list[0];
-    if (cat === 'poke') name = list[pokeFlip++ % list.length];
-    if (cat === 'idle') name = list[idleFlip++ % list.length];
+    if (!list || !cur) return false;
+    let role = list[0];
+    if (cat === 'poke') role = list[pokeFlip++ % list.length];
+    if (cat === 'idle') role = list[idleFlip++ % list.length];
     stopVoice();                                   // one voice at a time
-    const a = new Audio('audio/voice/' + name + '.m4a');
+    const a = new Audio('audio/voice/' + cur + '-' + role + '.m4a');
     a.volume = 1;
     curAudio = a;
     selfPlaying = true;                             // the mic must not hear the character
     a.onended = () => { selfPlaying = false; };
+    a.onerror = () => { selfPlaying = false; };
     lastVoiceAt = performance.now();
     const p = a.play(); if (p && p.catch) p.catch(() => {});
     return true;
@@ -150,8 +191,8 @@
     if (muted) return;
     const arr = ch.lines[cat] || [];
     if (arr.length) bubble(arr[Math.floor(Math.random() * arr.length)]);
-    else if (ch.ownVoice) { $('bubble').hidden = true; }
-    if (ch.ownVoice && playVoice(cat)) return;
+    else $('bubble').hidden = true;
+    if (playVoice(cat)) return;                    // every character has recorded lines now
     if (arr.length) tts(arr[Math.floor(Math.random() * arr.length)], ch);
   }
   function loadVoices() {
@@ -196,6 +237,7 @@
     clearTimeout(el._h); el._h = setTimeout(() => { el.hidden = true; }, 2800);
   }
   function blink() {
+    if (MESH.alpha > 0.15) return;                 // the pose frames have their own eyes
     const e = CHARS[cur].eyes;
     [['lidL', e[0]], ['lidR', e[1]]].forEach(([id, p]) => {
       const n = $(id); if (!n) return;
@@ -233,6 +275,7 @@
     const r = img.getBoundingClientRect(), s = st.getBoundingClientRect();
     if (!r.width) return;
     if (sp) { sp.style.width = r.width + 'px'; sp.style.height = r.height + 'px'; }
+    if (MESH.api) MESH.api.setView({ x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height });
     const zx = CHARS[cur].zoneX || [.15, .85];
     const fx = CHARS[cur].feetX || [.08, .92];
     const bands = { head: [.015, .175, zx[0], zx[1]], belly: [.22, .47, .05, .95], feet: [.85, 1, fx[0], fx[1]] };
@@ -247,6 +290,33 @@
     if (sh) { sh.style.left = (fx[0] * 100) + '%'; sh.style.width = ((fx[1] - fx[0]) * 100) + '%'; }
   }
 
+  function startMesh(id) {
+    const meta = MESH.meta && MESH.meta[id];
+    if (!meta || !window.TomMesh) return;
+    if (!MESH.api) {
+      MESH.api = TomMesh.create($('gl'));
+      if (!MESH.api) return;
+      MESH.api.onready = () => {
+        $('sprite').classList.add('gl');
+        POSE_NAMES.forEach(n => { const im = new Image(); im.src = BODY + id + '-' + n + '.webp'; });
+      };
+    }
+    $('sprite').classList.remove('gl');
+    MESH.api.setSprite({ imgW: meta.w, imgH: meta.h, box: meta.box });
+    MESH.api.setImage('base', CHARS[id].body);
+    MESH.api.setImage('pose', null);
+    MESH.on = true;
+    MESH.pose = null; MESH.alpha = 0; MESH.target = 0; MESH.until = 0;
+    layoutZones();
+  }
+  function showPose(name, ms) {
+    if (!MESH.on || !MESH.api || !cur) return;
+    const url = BODY + cur + '-' + name + '.webp';
+    if (MESH.pose !== name) { MESH.pose = name; MESH.api.setImage('pose', url); }
+    MESH.target = 1; MESH.until = performance.now() + (ms || 900);
+  }
+  function stopPose() { MESH.target = 0; MESH.until = 0; }
+
   function openChar(id) {
     cur = id; mood = 'idle'; pokes = 0;
     settle();
@@ -254,8 +324,9 @@
     $('whoName').textContent = CHARS[id].name;
     const img = $('charImg');
     img.onerror = () => { errLine('img fail: ' + CHARS[id].body); if (img.src.indexOf('/characters/') < 0) img.src = CHARS[id].portrait; };
-    img.onload = () => { layoutZones(); };
+    img.onload = () => { layoutZones(); startMesh(id); };
     img.src = CHARS[id].body;
+    stopPose(); MESH.on = false;
     $('bubble').hidden = true; $('food').hidden = true;
     idleTimer = performance.now() + 9000;
     blinkTimer = performance.now() + 2500;
@@ -271,12 +342,15 @@
     if (now - lastHit < 240) return;          // rapid taps do not stack
     lastHit = now;
     const ch = CHARS[cur];
+    const p = boxUV(px, py) || { u: 0.5, v: zone === 'head' ? 0.10 : (zone === 'belly' ? 0.35 : 0.92) };
+    const z = (px || py) ? zoneOf(p.u, p.v) : zone;
     if (now - pokeT > 2600) pokes = 0;
     pokeT = now; pokes++;
-    knock(zone, px, py);
+    knock(z, p);
+    const voice = (z === 'head' || z === 'shoulder') ? 'head' : (z === 'belly' ? 'belly' : 'poke');
     if (pokes >= 5) { mood = 'dizzy'; wobble('dizzy'); say('dizzy', ch); pokes = 0; }
-    else if (pokes >= 3) { mood = 'annoyed'; wobble('annoyed'); say('annoyed', ch); }
-    else { mood = 'idle'; say(zone === 'head' ? 'head' : (zone === 'belly' ? 'belly' : 'poke'), ch); }
+    else if (pokes >= 3) { mood = 'annoyed'; wobble('annoyed'); showPose('hit', 700); say('annoyed', ch); }
+    else { mood = 'idle'; showPose('hit', 520); say(voice, ch); }
   }
   function onStroke() {
     if (!cur || mood === 'dizzy') return;
@@ -403,16 +477,31 @@
   }
 
   /* ---------- loop ---------- */
-  let lastT = 0;
+  let lastT = 0, fpsNow = 0, frames = 0, fpsT = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
     const now = ts || performance.now();
     const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
     lastT = now;
+    frames++;
+    if (now - fpsT > 1000) { fpsNow = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
     if (!cur) return;
     stepMotion(dt);
+    if (MESH.on && MESH.api) {
+      if (MESH.until && now > MESH.until) { MESH.target = 0; MESH.until = 0; }
+      MESH.alpha += (MESH.target - MESH.alpha) * Math.min(1, dt * (MESH.target ? 30 : 9));
+      if (MESH.alpha < 0.01 && !MESH.target) MESH.alpha = 0;
+      MESH.api.step(dt);
+      MESH.api.draw(MESH.alpha);
+    }
     if (now > blinkTimer) { blink(); blinkTimer = now + 2600 + Math.random() * 3200; }
-    if (now > idleTimer) { if (!muted && !speaking) say('idle', CHARS[cur]); idleTimer = now + 11000 + Math.random() * 8000; }
+    if (now > idleTimer) {
+      if (!muted && !speaking) {
+        if (MESH.on && Math.random() < 0.34) showPose('sleepy', 4200);
+        say('idle', CHARS[cur]);
+      }
+      idleTimer = now + 11000 + Math.random() * 8000;
+    }
     if (bubbleT && now > bubbleT) { $('bubble').hidden = true; bubbleT = 0; }
   }
 
@@ -559,6 +648,10 @@
 
   function boot() {
     buildCards(); bind(); loadVoices();
+    fetch('assets/body/meta.json').then(r => r.json()).then(m => {
+      MESH.meta = m;
+      if (cur) startMesh(cur);
+    }).catch(() => {});
     requestAnimationFrame(loop);
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
@@ -573,6 +666,24 @@
       bodySrc: $('charImg').src.split('/').slice(-2).join('/'),
       motion: { x: +M.x.toFixed(1), y: +M.y.toFixed(1), rot: +M.rot.toFixed(1), sway: +M.sway.toFixed(1) } }),
     play: () => playShifted(),
+    pose: n => (n ? showPose(n, 6000) : stopPose()),
+    poseAlpha: () => +MESH.alpha.toFixed(3),
+    mesh: () => (MESH.api ? MESH.api.info() : null),
+    sample: (u, v) => (MESH.api ? MESH.api.sample(u, v) : null),
+    poke: (u, v, o) => (MESH.api ? (MESH.api.impulse(u, v, o || { ax: .8, ay: 0, r: .16 }), true) : false),
+    quiet: () => { muted = true; idleTimer = performance.now() + 9e8; stopVoice(); return true; },
+    advance: ms => { if (!MESH.api) return 0; const n = Math.round(ms / 16.7); for (let i = 0; i < n; i++) MESH.api.step(0.0167); return n; },
+    fps: () => fpsNow,
+    tapUV: (u, v) => {
+      const m = MESH.meta && MESH.meta[cur];
+      const r = $('charImg').getBoundingClientRect();
+      if (!m || !r.width) return null;
+      const kx = r.width / m.w, ky = r.height / m.h;
+      const x = r.left + (m.box[0] + u * (m.box[2] - m.box[0])) * kx;
+      const y = r.top + (m.box[1] + v * (m.box[3] - m.box[1])) * ky;
+      onZone(zoneOf(u, v), x, y);
+      return { x: Math.round(x), y: Math.round(y) };
+    },
     bubble: t => bubble(t),
     layout: () => { layoutZones(); placeBubble(); },
     listen: () => toggleListen(),

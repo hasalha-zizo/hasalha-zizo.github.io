@@ -24,7 +24,7 @@
       <h1>اختار مين تحكي معاه</h1>
     </div>
     <div id="cards" class="cards"></div>
-    <div class="foot">دوس على أي حد، وبعدين دوس عليه في الأوضة · v15</div>
+    <div class="foot">دوس على أي حد، وبعدين دوس عليه في الأوضة · v16</div>
   </section>
 
   <section id="stage" class="screen stage-screen" hidden>
@@ -45,10 +45,11 @@
     </div>
 
     <div id="charWrap" class="char-wrap">
+      <canvas id="gl" class="gl"></canvas>
       <div id="charBody" class="char-body">
         <i id="charShadow" class="char-shadow"></i>
         <div id="sprite" class="sprite">
-          <img id="charImg" class="char-img breath" alt="">
+          <img id="charImg" class="char-img" alt="">
           <i class="lid lid-l" id="lidL"></i>
           <i class="lid lid-r" id="lidR"></i>
         </div>
@@ -79,6 +80,7 @@
 
   <div id="toast" class="toast" hidden></div>
 </div>
+<script src="mesh.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

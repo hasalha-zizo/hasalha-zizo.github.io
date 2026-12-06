@@ -68,14 +68,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 .who-name{font-size:15px;font-weight:600;color:#dbe7ee;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 
 .char-wrap{position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;touch-action:none}
-.char-body{position:absolute;left:0;right:0;bottom:128px;height:min(66vh,560px);
+.char-body{position:absolute;left:0;right:0;bottom:128px;height:min(66vh,560px);z-index:1;
   max-height:calc(100% - 150px);display:flex;align-items:flex-end;justify-content:center;
   transform-origin:50% 96%;will-change:transform}
-.sprite{position:relative;height:100%;flex:0 0 auto}
+.sprite{position:relative;height:100%;flex:0 0 auto;z-index:3}
+.gl{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none}
+.sprite.gl .char-img{visibility:hidden}
 .char-img{height:100%;width:auto;max-width:100%;display:block;pointer-events:none;-webkit-user-drag:none;
   transform-origin:50% 100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.38))}
-.char-img.breath{animation:breath 4.2s ease-in-out infinite}
-@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
 .listen{font-size:12px;color:#9fb0bd;padding:3px 10px;border-radius:999px;
   border:1px solid rgba(160,185,205,.16);background:rgba(10,14,19,.7)}
 .listen.on{color:#bfe8c9;border-color:rgba(120,220,150,.35)}
