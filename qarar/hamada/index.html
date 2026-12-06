@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>حمادة</title>
+<meta name="theme-color" content="#140f0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حمادة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="stage" class="stage-screen">
+    <div class="room" aria-hidden="true">
+      <div class="room-wall"></div>
+      <div class="room-window"></div>
+      <div class="room-lamp"></div>
+      <div class="room-floor"></div>
+      <div class="room-rug"></div>
+      <div class="room-shelf"></div>
+      <div class="room-bed"></div>
+    </div>
+
+    <div class="stage-top">
+      <div class="who">
+        <div id="whoName" class="who-name">حمادة</div>
+        <div id="whoSub" class="who-sub">قاعد معاك</div>
+      </div>
+      <button id="btnMute" class="chip" aria-label="صوت">🔊</button>
+    </div>
+
+    <div id="charWrap" class="char-wrap">
+      <canvas id="gl" class="gl"></canvas>
+      <div id="charBody" class="char-body">
+        <i id="charShadow" class="char-shadow"></i>
+        <div id="sprite" class="sprite">
+          <img id="charImg" class="char-img" alt="">
+          <i class="lid lid-l" id="lidL"></i>
+          <i class="lid lid-r" id="lidR"></i>
+        </div>
+      </div>
+      <div id="bubble" class="bubble" hidden></div>
+    </div>
+
+    <div id="zones" class="zones">
+      <div class="zone z-head" data-zone="head"></div>
+      <div class="zone z-belly" data-zone="belly"></div>
+      <div class="zone z-feet" data-zone="feet"></div>
+    </div>
+
+    <div class="stage-bottom">
+      <div id="chips" class="chips"></div>
+      <div class="acts">
+        <button id="btnMic" class="mic">
+          <span class="mic-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span class="mic-lbl">كلّمني</span>
+        </button>
+        <button id="btnReplay" class="round-btn" aria-label="سمّعني" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-5h5"/></svg></button>
+      </div>
+      <div id="listen" class="listen">المايك مقفول</div>
+      <div class="foot">حمادة · v1</div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" hidden></div>
+</div>
+<script src="mesh.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
