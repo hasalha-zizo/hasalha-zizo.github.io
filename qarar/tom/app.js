@@ -85,7 +85,30 @@
   /* ---------- ui ---------- */
   function bubble(t) {
     const b = $('bubble'); b.textContent = t; b.hidden = false;
+    placeBubble();
     bubbleT = performance.now() + Math.max(1900, t.length * 90);
+  }
+  /* keep the bubble on screen: above the head when it fits, below it when it does not */
+  function placeBubble() {
+    const b = $('bubble'), st = $('stage'), img = $('charImg');
+    if (!b || !st || b.hidden) return;
+    const S = st.getBoundingClientRect(), I = img.getBoundingClientRect();
+    if (!S.width || !I.width) return;
+    const M = 8;
+    b.style.maxWidth = Math.min(330, S.width - M * 2) + 'px';
+    const bw = b.offsetWidth, bh = b.offsetHeight;
+    const cx = I.left - S.left + I.width / 2;
+    let left = cx - bw / 2;
+    left = Math.max(M, Math.min(S.width - bw - M, left));
+    const headTop = I.top - S.top;
+    const headLine = headTop + Math.min(I.height * 0.20, 96);
+    let top, down = false;
+    if (headTop - bh - 14 >= M) top = headTop - bh - 14;
+    else { down = true; top = Math.min(headLine, S.height - bh - M - 6); }
+    top = Math.max(M, top);
+    b.style.left = left + 'px'; b.style.top = top + 'px';
+    b.classList.toggle('down', down); b.classList.toggle('up', !down);
+    b.style.setProperty('--tailx', Math.max(16, Math.min(bw - 16, cx - left)) + 'px');
   }
   function toast(t) {
     const el = $('toast'); el.textContent = t; el.hidden = false;
@@ -352,8 +375,8 @@
       if (muted && 'speechSynthesis' in window) speechSynthesis.cancel();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) ctx(); });
-    window.addEventListener('resize', layoutZones);
-    window.addEventListener('orientationchange', () => setTimeout(layoutZones, 260));
+    window.addEventListener('resize', () => { layoutZones(); placeBubble(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { layoutZones(); placeBubble(); }, 260));
   }
 
   function boot() {
@@ -369,7 +392,8 @@
     eat: () => eat(),
     mood: () => ({ cur, mood, pokes, recording, hasBuffer: !!lastBuffer, bodySrc: $('charImg').src.split('/').slice(-2).join('/') }),
     play: () => playShifted(),
-    layout: () => layoutZones(),
+    layout: () => { layoutZones(); placeBubble(); },
+    bubble: t => bubble(t),
     voices: () => ('speechSynthesis' in window ? (speechSynthesis.getVoices() || []).length : -1)
   };
 

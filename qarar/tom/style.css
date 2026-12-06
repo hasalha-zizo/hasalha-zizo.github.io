@@ -81,6 +81,18 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   color:#ffb4b4;background:rgba(0,0,0,.78);border:1px solid rgba(255,120,120,.4);
   padding:4px 6px;border-radius:6px;text-align:center}
 
+.bubble{position:absolute;z-index:6;max-width:78%;padding:10px 14px;border-radius:16px;
+  background:rgba(9,13,17,.94);border:1px solid var(--line);color:var(--ink);
+  font-size:15px;line-height:1.45;text-align:center;pointer-events:none;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);transform:none;left:0;top:0}
+.bubble::after{content:"";position:absolute;width:12px;height:12px;background:inherit;
+  transform:rotate(45deg);left:var(--tailx,50%);margin-left:-6px}
+.bubble.up::after{bottom:-7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bubble.down::after{top:-7px;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.food{position:fixed;z-index:7;line-height:1;touch-action:none;pointer-events:none;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.zones{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none;opacity:0}
+.zone{position:absolute;pointer-events:none}
 .stage-bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;
   padding:6px 14px calc(12px + env(safe-area-inset-bottom))}
 .acts{display:flex;align-items:center;gap:12px}
