@@ -292,7 +292,8 @@
 
   function startMesh(id) {
     const meta = MESH.meta && MESH.meta[id];
-    if (!meta || !window.TomMesh) return;
+    if (!meta || !window.TomMesh) { $('sprite').classList.add('nogl'); return; }
+    $('sprite').classList.remove('nogl');
     if (!MESH.api) {
       MESH.api = TomMesh.create($('gl'));
       if (!MESH.api) return;
