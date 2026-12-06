@@ -48,8 +48,8 @@
     can: ['can-01', 'can-02', 'can-03'],
     who: 'who-01',
     jokes: ['joke-01', 'joke-02', 'joke-03', 'joke-04'],
-    idle: ['idle-01', 'idle-02', 'idle-03'],
-    mic: [null, 'mic-02']
+    idle: ['idle-01', 'idle-02', 'idle-03', 'idle-04'],
+    mic: ['mic-01', 'mic-02']
   };
   const pickIdx = n => Math.floor(Math.random() * n);
 

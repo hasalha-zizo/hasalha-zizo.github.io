@@ -1,4 +1,4 @@
-const CACHE = 'hamada-v1d';
+const CACHE = 'hamada-v1e';
 const ASSETS = [
   './',
   'index.html',
@@ -53,10 +53,12 @@ const ASSETS = [
   'audio/say/idle-01.m4a',
   'audio/say/idle-02.m4a',
   'audio/say/idle-03.m4a',
+  'audio/say/idle-04.m4a',
   'audio/say/joke-01.m4a',
   'audio/say/joke-02.m4a',
   'audio/say/joke-03.m4a',
   'audio/say/joke-04.m4a',
+  'audio/say/mic-01.m4a',
   'audio/say/mic-02.m4a',
   'audio/say/who-01.m4a'
 ];
