@@ -57,8 +57,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 .room-shelf::after{content:"";position:absolute;left:12%;bottom:6px;width:13%;height:24px;
   background:#8a5c3f;border-radius:2px;box-shadow:26px 4px 0 -2px #6f7f52}
 .room-bed{position:absolute;right:7%;bottom:36%;width:21%;height:15%;border-radius:3px;
-  background:linear-gradient(160deg,#3b4a56,#22303a);border:5px solid #7a5f45;
-  box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 20px rgba(0,0,0,.35)}
+  background:linear-gradient(180deg,#8f7a5c 0%,#6b5a44 48%,#43382c 100%);
+  border:5px solid #7a5f45;
+  box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 22px rgba(0,0,0,.45)}
 
 .stage-top{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;
   justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 4px}
