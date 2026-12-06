@@ -253,7 +253,9 @@
       moved += Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy);
       sx = e.clientX; sy = e.clientY;
     });
-    wrap.addEventListener('pointerup', () => { if (dragging && moved > 150) onStroke(); dragging = false; });
+    const endDrag = () => { if (dragging && moved > 150) onStroke(); dragging = false; };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
 
     // food: tap to pick up, drag, drop on the character to eat
     let foodDrag = false;
